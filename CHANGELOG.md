@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.5.0] - 2026-12-07
+
+### Changed
+- Project notes (`CLAUDE.md`) updated to match the current design: web generator, adjustable groove ceiling angle, outside shapes, difficulty levels and the release workflow. No changes to the page or the generator.
+
 ## [0.4.0] - 2026-12-07
 
 ### Changed

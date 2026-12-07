@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Changed
+- Harder difficulty levels now get harder through choices instead of long corridors: the generator builds many candidate mazes in different styles (long corridors up to heavily branching) and, from Hard upwards, picks the one with the most wrong turns on the solution and the most dead ends (roughly 2–3x more than Easy/Medium; Insane no longer produces a single long corridor). Level lengths are now Easy 20, Medium 30, Hard 35, Expert 40, Insane 45 moves per 100 cells (a minimum for Hard and up). The summary shows wrong turns and dead ends.
 - The entrance opening at the top rim is now a 45° funnel (its sides slope outwards towards the rim) instead of a stepped flare, so the pins are guided in and it prints without support.
 
 ## [0.3.0] - 2026-12-07

@@ -184,7 +184,7 @@ function mulberry32(a) {
 }
 const key = (c, r) => c + ',' + r;
 
-function makeMaze(D, seed, target) {
+function makeMaze(D, seed, target, branchy = 0) {
   const { COLS, ROWS } = D;
   const rnd = mulberry32(seed);
   const goal = [Math.floor(rnd() * COLS), 0];
@@ -192,13 +192,15 @@ function makeMaze(D, seed, target) {
   const edges = [];
   const stack = [goal];
   while (stack.length) {
-    const [c, r] = stack[stack.length - 1];
+    // growing tree: newest cell (long corridors) or, with probability `branchy`, a random active cell (more branches / dead ends)
+    const si = branchy > 0 && rnd() < branchy ? Math.floor(rnd() * stack.length) : stack.length - 1;
+    const [c, r] = stack[si];
     const nb = [];
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const n = [mod(c + dc, COLS), r + dr];
       if (n[1] >= 0 && n[1] < ROWS && !visited.has(key(...n))) nb.push(n);
     }
-    if (!nb.length) { stack.pop(); continue; }
+    if (!nb.length) { stack.splice(si, 1); continue; }
     const w = nb.map(n => n[1] === r ? D.hbias : 1);
     let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0;
     while (i < nb.length - 1 && x >= w[i]) { x -= w[i]; i++; }
@@ -229,19 +231,40 @@ function bfsDist(adj, goal) {
   return dist;
 }
 // difficulty levels: target solution length as a fraction of the number of cells (Insane = longest found)
-const LEVELS = [null, ['Easy', 0.2], ['Medium', 0.35], ['Hard', 0.55], ['Expert', 0.75], ['Insane', 10]];
+// difficulty: [name, solution length as a fraction of the cells, decoy preference]
+// Easy/Medium aim at that length with few/average branches. Hard and up need at least that length and pick the
+// candidate with as many wrong turns and dead ends as possible, so they get harder through choices, not corridors.
+const LEVELS = [null, ['Easy', 0.2, -1], ['Medium', 0.3, 0], ['Hard', 0.35, 1], ['Expert', 0.4, 2], ['Insane', 0.45, 3]];
 const levelTarget = (D, level) => Math.max(3, Math.round(D.ROWS * D.COLS * LEVELS[level][1]));
-// seed -> deterministic search over sub-seeds for the maze closest to the target length
-function bestMaze(D, seed, target, tries = 300) {
-  let best = null;
+// wrong-turn opportunities on the solution (junction exits that are not the solution) plus total dead ends
+function decoys(m) {
+  let dead = 0, wrong = 0;
+  for (const [, v] of m.adj) if (v.length === 1) dead++;
+  for (const [c, r] of m.path) wrong += Math.max(0, m.adj.get(key(c, r)).length - 2);
+  return { dead, wrong, score: 2 * wrong + dead };
+}
+const BRANCHY = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+// seed -> deterministic search over many candidate mazes (grid of growing-tree styles x sub-seeds)
+function bestMaze(D, seed, level, tries = [0, 400, 400, 400, 500, 600][level]) {
+  const target = levelTarget(D, level), pref = LEVELS[level][2];
+  const pool = [];
   for (let i = 0; i < tries; i++) {
-    const m = makeMaze(D, (seed * 1000 + i) >>> 0, target);
-    if (!best || Math.abs(m.length - target) < Math.abs(best.length - target)) best = m;
-    if (best.length === target) break;
+    const m = makeMaze(D, (seed * 1000 + i) >>> 0, target, BRANCHY[i % BRANCHY.length]);
+    m.adj = buildAdj(m.edges); m.path = solve(m); m.decoys = decoys(m);
+    pool.push(m);
   }
-  best.adj = buildAdj(best.edges);
-  best.path = solve(best);
-  return best;
+  const closer = (a, b) => Math.abs(b.length - target) < Math.abs(a.length - target) ? b : a;
+  if (pref <= 0) {                       // easy/medium: right length, then fewest / any branches
+    const tol = Math.max(2, Math.round(target * 0.1));
+    let cand = pool.filter(m => Math.abs(m.length - target) <= tol);
+    if (!cand.length) cand = [pool.reduce(closer)];
+    return cand.reduce((a, b) => pref < 0 && a.decoys.score !== b.decoys.score ? (b.decoys.score < a.decoys.score ? b : a) : closer(a, b));
+  }
+  // hard and up: at least the target length (small tolerance), the more decoys the better; higher levels weigh decoys harder
+  let cand = pool.filter(m => m.length >= target * 0.92);
+  if (!cand.length) cand = [pool.reduce((a, b) => b.length > a.length ? b : a)];
+  const score = m => m.decoys.score + 0.0001 * m.length;
+  return cand.reduce((a, b) => score(b) > score(a) ? b : a);
 }
 // path from entry to goal (list of [c,r])
 function solve(m) {
@@ -648,7 +671,7 @@ const status = s => { $('status').textContent = s; };
 
 function updateMaze() {
   const P = readParams(); const D = derive(P);
-  const maze = bestMaze(D, P.seed, levelTarget(D, P.level));
+  const maze = bestMaze(D, P.seed, P.level);
   cur = { ...(cur || {}), P, D, maze };
   drawMaze($('cMaze'), D, maze, false); drawMaze($('cSol'), D, maze, true);
   $('warn').textContent = D.warnings.join(' ');
@@ -663,7 +686,7 @@ function summary(est) {
     ['Closed size', `${isPoly(D) ? ['', '', 'hexagon', 'octagon', 'square'][D.shape] + ' ' + (2 * D.R_FLANGE).toFixed(1) + ' mm across flats' : 'Ø' + (2 * D.R_FLANGE).toFixed(1)} × ${(D.INNER_H + D.gapTop + D.TOP).toFixed(1)} mm`],
     ['Cavity', `Ø${(2 * D.R_CAV).toFixed(1)} × ${D.innerH.toFixed(1)} mm`],
     ['Maze', `${D.ROWS} rows × ${D.COLS} columns × ${D.REPEAT} pin${D.REPEAT > 1 ? 's' : ''}, row pitch ${D.PITCH_Z.toFixed(2)} mm`],
-    ['Difficulty', `${LEVELS[cur.P.level][0]} – solution ${maze.length} moves (seed ${maze.seed})`],
+    ['Difficulty', `${LEVELS[cur.P.level][0]} – solution ${maze.length} moves, ${maze.decoys.wrong} wrong turns on the way, ${maze.decoys.dead} dead ends`],
     ['Pin side play', `${D.SIDE_PLAY.toFixed(2)} mm per side`],
   ];
   if (est) rows.push(['Print time (rough)', `~${est.hours.toFixed(1)} h at 0.3 mm layers`], ['PLA (rough)', `~${Math.round(est.grams)} g`]);

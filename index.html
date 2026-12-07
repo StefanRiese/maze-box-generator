@@ -32,6 +32,11 @@
   canvas.maze { width:100%; height:auto; border-radius:6px; background:#fff; }
   table { border-collapse:collapse; font-size:13px; }
   td { padding:2px 14px 2px 0; } td:first-child { color:var(--muted); }
+  .badges { margin:6px 0 2px; display:flex; flex-wrap:wrap; gap:4px; }
+  .badges img { height:20px; }
+  #log h4 { margin:10px 0 2px; } #log h5 { margin:8px 0 2px; color:var(--muted); font-size:12px; text-transform:uppercase; }
+  #log ul { margin:2px 0 2px 18px; padding:0; } #log code { background:#f0ebdd; padding:0 3px; border-radius:3px; }
+  details summary { cursor:pointer; font-weight:600; }
   @media (max-width: 800px) { body{flex-direction:column;} aside{width:auto;height:auto;position:static;} }
 </style>
 <script type="importmap">
@@ -45,6 +50,12 @@
 <aside>
   <h1>Maze Box Generator</h1>
   <div class="sub">3D-printable cylindrical maze box: a cup with a maze in its wall and a sleeve with pins. Everything runs in your browser.</div>
+
+  <div class="badges">
+    <a href="https://github.com/StefanRiese/maze-box-generator/releases"><img alt="release" src="https://img.shields.io/github/v/release/StefanRiese/maze-box-generator?include_prereleases"></a>
+    <a href="https://github.com/StefanRiese/maze-box-generator"><img alt="GitHub repo" src="https://img.shields.io/badge/GitHub-maze--box--generator-181717?logo=github"></a>
+    <a href="https://github.com/StefanRiese/maze-box-generator/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/StefanRiese/maze-box-generator"></a>
+  </div>
 
   <h2>Inner space (what you put in)</h2>
   <label class="row"><span>Diameter<small>mm, usable cavity</small></span><input type="number" id="innerDia" step="0.5" min="10"></label>
@@ -94,6 +105,8 @@
   </div>
 
   <div class="card"><h3>Summary</h3><table id="summary"></table></div>
+
+  <div class="card"><details id="logbox"><summary>Changelog</summary><div id="log">Loading…</div></details></div>
 
   <div class="card"><h3>Unrolled maze</h3><canvas class="maze" id="cMaze"></canvas>
     <div class="btns"><button class="sec" id="dlMaze">Download PNG</button></div></div>
@@ -650,6 +663,23 @@ $('rnd').onclick = () => { $('seed').value = Math.floor(Math.random() * 100000);
 $('reset').onclick = () => { writeParams(DEFAULTS); updateMaze(); };
 for (const f of FIELDS) $(f).addEventListener('change', () => { updateMaze(); $('gen').textContent = 'Generate 3D model (parameters changed)'; });
 for (const id of ['lift', 'showSleeve', 'section']) $(id).addEventListener('input', () => applyView(false));
+
+// changelog: fetched from CHANGELOG.md next to this page and rendered with a tiny markdown subset
+fetch('CHANGELOG.md').then(r => r.ok ? r.text() : Promise.reject()).then(md => {
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inl = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  let html = '', inList = false;
+  for (const line of md.split('\n')) {
+    const close = () => { if (inList) { html += '</ul>'; inList = false; } };
+    if (/^# /.test(line)) continue;
+    else if (/^## /.test(line)) { close(); html += '<h4>' + inl(line.slice(3).replace(/[\[\]]/g, '')) + '</h4>'; }
+    else if (/^### /.test(line)) { close(); html += '<h5>' + inl(line.slice(4)) + '</h5>'; }
+    else if (/^\s*- /.test(line)) { if (!inList) { html += '<ul>'; inList = true; } html += '<li>' + inl(line.replace(/^\s*- /, '')) + '</li>'; }
+    else if (/^\s{2,}\S/.test(line) && inList) html = html.replace(/<\/li>$/, ' ' + inl(line.trim()) + '</li>');
+    else if (line.trim()) { close(); html += '<p>' + inl(line) + '</p>'; }
+  }
+  $('log').innerHTML = html + (inList ? '</ul>' : '');
+}).catch(() => { $('log').innerHTML = '<a href="https://github.com/StefanRiese/maze-box-generator/blob/main/CHANGELOG.md">Open CHANGELOG.md</a>'; });
 
 writeParams(loadHash());
 updateMaze();

@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-07
 
 ### Changed
 - Groove ceiling angle is now a setting (0–75°, default 45° as before). Below 45° the ceiling is an overhang (0° = flat) and the page warns about it; steeper ceilings keep the groove walls thick but need more height per row, so there are fewer rows.

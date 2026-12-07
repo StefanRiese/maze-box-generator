@@ -33,8 +33,6 @@
   canvas.maze { width:100%; height:auto; border-radius:6px; background:#fff; }
   table { border-collapse:collapse; font-size:13px; }
   td { padding:2px 14px 2px 0; } td:first-child { color:var(--muted); }
-  .badges { margin:6px 0 2px; display:flex; flex-wrap:wrap; gap:4px; }
-  .badges img { height:20px; }
   #log h4 { margin:10px 0 2px; } #log h5 { margin:8px 0 2px; color:var(--muted); font-size:12px; text-transform:uppercase; }
   #log ul { margin:2px 0 2px 18px; padding:0; } #log code { background:#f0ebdd; padding:0 3px; border-radius:3px; }
   details summary { cursor:pointer; font-weight:600; }
@@ -51,12 +49,6 @@
 <aside>
   <h1><img src="icon.svg" alt="" width="28" height="28" style="vertical-align:-6px;margin-right:6px">Maze Box Generator</h1>
   <div class="sub">3D-printable cylindrical maze box: a cup with a maze in its wall and a sleeve with pins. Everything runs in your browser.</div>
-
-  <div class="badges">
-    <a href="https://github.com/StefanRiese/maze-box-generator/releases"><img alt="release" src="https://img.shields.io/github/v/release/StefanRiese/maze-box-generator?include_prereleases"></a>
-    <a href="https://github.com/StefanRiese/maze-box-generator"><img alt="GitHub repo" src="https://img.shields.io/badge/GitHub-maze--box--generator-181717?logo=github"></a>
-    <a href="https://github.com/StefanRiese/maze-box-generator/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/StefanRiese/maze-box-generator"></a>
-  </div>
 
   <h2>Inner space (what you put in)</h2>
   <label class="row"><span>Diameter<small>mm, usable cavity</small></span><input type="number" id="innerDia" step="0.5" min="10"></label>

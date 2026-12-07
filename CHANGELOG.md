@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [Unreleased]
+
+### Added
+- Dark mode for the web page: follows the system setting by default, with a toggle button that remembers the choice. The 3D view follows the theme; the unrolled maze images and PNG exports stay light.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

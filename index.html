@@ -6,7 +6,10 @@
 <title>Maze Box Generator</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
-  :root { --bg:#f6f3ec; --panel:#fffdf8; --ink:#2b2a27; --muted:#76706a; --line:#ddd6c8; --accent:#1f5c3a; --warn:#b3202a; }
+  :root { --bg:#f6f3ec; --panel:#fffdf8; --ink:#2b2a27; --muted:#76706a; --line:#ddd6c8; --accent:#1f5c3a; --warn:#b3202a;
+          --input:#fff; --view:#e9e4d8; --code:#f0ebdd; color-scheme: light; }
+  :root[data-theme=dark] { --bg:#16181a; --panel:#1f2326; --ink:#e6e3dc; --muted:#9a968d; --line:#363b3f; --accent:#4fa878; --warn:#ff6b6b;
+          --input:#2a2f33; --view:#2b2f33; --code:#2e3438; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:var(--bg); display:flex; min-height:100vh; }
   aside { width:340px; flex:none; background:var(--panel); border-right:1px solid var(--line); padding:14px 16px 40px; overflow-y:auto; height:100vh; position:sticky; top:0; }
@@ -16,17 +19,19 @@
   .sub { color:var(--muted); font-size:12px; margin-bottom:6px; }
   label.row { display:grid; grid-template-columns:1fr 78px; gap:8px; align-items:center; margin:4px 0; }
   label.row span small { color:var(--muted); display:block; font-size:11px; }
-  select { width:100%; padding:3px 5px; border:1px solid var(--line); border-radius:4px; font:inherit; background:#fff; }
-  input[type=number] { width:100%; padding:3px 5px; border:1px solid var(--line); border-radius:4px; font:inherit; background:#fff; }
+  select { width:100%; padding:3px 5px; border:1px solid var(--line); border-radius:4px; font:inherit; background:var(--input); color:var(--ink); }
+  input[type=number] { width:100%; padding:3px 5px; border:1px solid var(--line); border-radius:4px; font:inherit; background:var(--input); color:var(--ink); }
   button { font:inherit; padding:6px 10px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:5px; cursor:pointer; }
-  button.sec { background:#fff; color:var(--accent); }
+  button.sec { background:transparent; color:var(--accent); }
+  :root[data-theme=dark] button:not(.sec) { color:#0d1511; }
+  button.theme { float:right; padding:2px 8px; font-size:12px; }
   button:disabled { opacity:.5; cursor:default; }
   .btns { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
   #status { font-size:12px; color:var(--muted); min-height:18px; }
   #warn { color:var(--warn); font-size:12px; margin:6px 0; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:14px; }
   .card h3 { margin:0 0 6px; font-size:14px; }
-  #view { width:100%; height:520px; border-radius:6px; background:#e9e4d8; position:relative; overflow:hidden; }
+  #view { width:100%; height:520px; border-radius:6px; background:var(--view); position:relative; overflow:hidden; }
   #view canvas { display:block; }
   .viewbar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:8px; font-size:13px; }
   .viewbar input[type=range] { width:160px; }
@@ -34,7 +39,7 @@
   table { border-collapse:collapse; font-size:13px; }
   td { padding:2px 14px 2px 0; } td:first-child { color:var(--muted); }
   #log h4 { margin:10px 0 2px; } #log h5 { margin:8px 0 2px; color:var(--muted); font-size:12px; text-transform:uppercase; }
-  #log ul { margin:2px 0 2px 18px; padding:0; } #log code { background:#f0ebdd; padding:0 3px; border-radius:3px; }
+  #log ul { margin:2px 0 2px 18px; padding:0; } #log code { background:var(--code); padding:0 3px; border-radius:3px; }
   details summary { cursor:pointer; font-weight:600; }
   @media (max-width: 800px) { body{flex-direction:column;} aside{width:auto;height:auto;position:static;} }
 </style>
@@ -47,6 +52,7 @@
 </head>
 <body>
 <aside>
+  <button class="sec theme" id="theme" title="Toggle dark mode">Dark</button>
   <h1><img src="icon.svg" alt="" width="28" height="28" style="vertical-align:-6px;margin-right:6px">Maze Box Generator</h1>
   <div class="sub">3D-printable cylindrical maze box: a cup with a maze in its wall and a sleeve with pins. Everything runs in your browser.</div>
 
@@ -587,7 +593,7 @@ const view = $('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.localClippingEnabled = true;
 view.appendChild(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9e4d8);
+const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000); camera.up.set(0, 0, 1);
 const controls = new OrbitControls(camera, renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 1.2));
@@ -609,6 +615,17 @@ function toGeometry(man) {
   g.setIndex(new THREE.BufferAttribute(mesh.triVerts.slice(), 1));
   return g;
 }
+
+// ---------- theme ----------
+function setTheme(t, save) {
+  document.documentElement.dataset.theme = t;
+  $('theme').textContent = t === 'dark' ? 'Light' : 'Dark';
+  scene.background = new THREE.Color(t === 'dark' ? 0x2b2f33 : 0xe9e4d8);
+  if (save) try { localStorage.setItem('theme', t); } catch (e) {}
+}
+let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
+setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), false);
+$('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
 
 // ---------- state / pipeline ----------
 let cur = null;   // { P, D, maze, inner, sleeve, closedZ }

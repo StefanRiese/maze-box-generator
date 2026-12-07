@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Changed
+- Groove ceiling angle is now a setting (45–75°, default 60°, was fixed at 45°). Steeper ceilings keep the groove walls thick but need more height per row, so the default box now has 8 rows instead of 10; set 45° for the previous layout.
 - The unrolled maze and the solution are shown side by side at about half the size (PNG downloads keep full resolution).
 
 ### Added

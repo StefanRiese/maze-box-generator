@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-07
 
 ### Changed
 - Harder difficulty levels now get harder through choices instead of long corridors: the generator builds many candidate mazes in different styles (long corridors up to heavily branching) and, from Hard upwards, picks the one with the most wrong turns on the solution and the most dead ends (roughly 2–3x more than Easy/Medium; Insane no longer produces a single long corridor). Level lengths are now Easy 20, Medium 30, Hard 35, Expert 40, Insane 45 moves per 100 cells (a minimum for Hard and up). The summary shows wrong turns and dead ends.

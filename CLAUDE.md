@@ -1,37 +1,64 @@
 # Maze box gift container – project notes
 
 A two-part, 3D-printable cylindrical maze box (container for a rolled-up Christmas voucher),
-designed for a Prusa MK3S.
+designed for a Prusa MK3S. Repo: https://github.com/StefanRiese/maze-box-generator (public),
+live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, branch `main`, root).
 
 ## Files
-- `mazebox.py` – the generator (Python, `manifold3d` + `trimesh` + `numpy`). Writes
-  `Maze Box - Inner.stl` and `Maze Box - Sleeve.stl` (sleeve already flipped top-down for printing).
-- `sim.py` – moves the sleeve along the maze solution and reports any collision (only the
-  intended 0.3 mm detent click should show up).
-- `draw.py` – renders `Maze Box - Maze 2D.png` and `Maze Box - Solution.png` (unrolled maze).
-- Install: `pip install manifold3d trimesh numpy matplotlib`
+- `index.html` – **the web generator** (current main product, single static file, no build step).
+  Contains a `CORE BEGIN … CORE END` block of pure logic (parameters, maze, geometry, STL writer)
+  followed by the UI. Node tests extract that block, so keep it free of DOM/three.js code.
+- `mazebox.py`, `sim.py`, `draw.py` – the original Python generator (reference design only, **not**
+  kept in sync with the web generator: fixed 10×10 maze, 2 pins, 45° ceilings, round fluted shape).
+  `mazebox.py` writes `Maze Box - Inner.stl` / `Maze Box - Sleeve.stl` (sleeve flipped for printing),
+  `sim.py` checks collisions along the solution, `draw.py` renders the unrolled maze PNGs.
+  Install: `pip install manifold3d trimesh numpy matplotlib`.
+- `icon.svg` / `icon.png` – app icon (README, page header, favicon).
+- `CHANGELOG.md` – Keep a Changelog format, semver. Latest release: see the file (0.x, pre-releases).
+- `README.md` – badges, links, short changelog summary.
 
-## Design (current state)
-- Inner part: cup with base flange (6 mm, grip flutes), maze cut into outer wall.
-  Grooves 4.0 mm wide (at floor), 2.0 mm deep, **45° chamfered ceilings** (no overhangs).
-  Maze 10 rows × 10 columns per repeat, repeated twice (two pins, 180° apart).
-  DFS maze with horizontal bias, seed chosen for solution ≈ 55 moves.
-- Click-lock: ramp bumps (0.3 mm interference) in the groove floor next to the goal cell.
-- Sleeve: closed top, 2.4 mm wall, two pins: diamond profile (45° flanks), 0.6 mm rounded
-  corners, 0.5 mm 45° chamfered tip.
+## Workflow conventions
+- Releases: rename `[Unreleased]` in `CHANGELOG.md` to `[x.y.z] - date`, commit, push, annotated tag
+  `vx.y.z`, `gh release create` with that changelog section as notes (marked `--prerelease` while 0.x).
+  Every user-visible change gets a line under `## [Unreleased]`.
+- Verify geometry in Node (`npm i manifold-3d@3.5.5`): meshes must be `NoError`/manifold, zero overlap
+  in the closed position, and the sleeve moved along the solution may only collide with the detent bump.
+  With default parameters the web sleeve STL is byte-identical to the Python one (204 684 bytes).
+- UI changes are checked with headless Chromium (Playwright, `--use-gl=swiftshader`) against a local
+  `python3 -m http.server`.
+
+## Design (web generator, defaults)
+- Inner part: cup with base flange (6 mm), maze cut into the outer wall (1.8 mm wall left under the
+  grooves). Grooves 4.0 mm wide (at floor), 2.0 mm deep, ceilings sloped at an adjustable angle
+  (**default 45°**, range 0–75°; ≥45° prints without support, below that the page warns).
+  Row pitch = groove width + depth·tan(angle) + 2 mm wall, leftover height is spread over the rows;
+  columns from circumference (≈ groove width + 2.2 mm per column). Default box: 10 rows × 10 columns
+  per repeat, 2 pins 180° apart (1–3 pins supported).
+- Entrance opening at the top rim is a 45° funnel (2 mm tall) so the pins find it.
+- Click-lock: ramp bumps (default 0.3 mm interference, 0 = off) in the groove floor next to the goal.
+- Sleeve: closed top, 2.4 mm wall, pins with diamond profile (45° flanks), 0.6 mm rounded corners,
+  0.5 mm 45° chamfered tip; 0.8 mm lead-in at the rim. Sleeve is printed flipped (top on the bed).
+- Outside shapes (flange and sleeve): round fluted (default), round smooth, hexagon, octagon, square
+  (rounded corners, apothem = round radius), faceted (random 3D facets: convex hull of jittered
+  points, seed-dependent, depth ≤ wall − 1.1 mm). Polygon sleeves are hollowed (sealed corner pockets,
+  1.2 mm skin, 45° taper at the rim end); toggle "Hollow polygon sleeve". Faceted stays solid.
 - 0.6 mm 45° chamfer on both bed-contact edges. No engravings.
-- Tolerances: radial sleeve clearance 0.4, pin tip to groove floor 0.5, pin to groove sides ~0.5,
-  axial gaps 0.6 (rim/flange and top).
-- Size: Ø49.6 × 91.2 mm closed; cavity Ø36.4 × 86.2 mm. ~3¾ h at 0.3 mm layers, ~70–80 g PLA.
+- Tolerances (all adjustable): radial sleeve clearance 0.4, pin tip to groove floor 0.5, pin width
+  3.5 (→ ~0.5 mm side play per side, shown derived), axial gaps 0.6 (rim/flange) and 0.6 (top).
+- Default size: Ø49.6 × 91.2 mm closed; cavity Ø36.4 × 86.2 mm. ~3¾ h at 0.3 mm layers, ~75 g PLA
+  (the page's estimate is scaled by volume from this reference; polygon shapes cost more).
 
-## Next task (in progress): GitHub Pages web generator
-Single static `index.html` (hostable on GitHub Pages) that does everything in the browser:
-- Geometry with `manifold-3d` WASM from jsDelivr (v3.5.5), preview with three.js (v0.187, importmap).
-- Parameters: inner space diameter + height (derive box size, rows, columns), groove width/depth,
-  wall thickness, number of pins (1–3), detent strength, bed chamfer, **all tolerances**
-  (radial clearance, pin-to-floor, pin-to-side via pin width, axial gaps).
-- Maze: seeded random generation (seed field + "new random maze" button), difficulty
-  (target solution length), horizontal bias.
-- Outputs: 3D preview, unrolled 2D maze + solution canvas, download both STLs (binary) and PNGs,
-  dimension summary and rough print-time estimate.
-- Port the Python logic 1:1; verify in Node that meshes are manifold and the pin path is clear.
+## Maze generation
+- Seeded (mulberry32), growing-tree algorithm with a horizontal bias; the maze wraps around the cylinder.
+  Goal at the bottom row, start cell on the top row.
+- Difficulty is a named level (Easy, Medium, Hard, Expert, Insane) = solution length per 100 cells
+  (20/30/35/40/45) plus a decoy preference: Easy picks few branches, Medium any, Hard and up pick the
+  candidate with the most wrong turns on the solution + dead ends (minimum length). For each seed the
+  generator builds 400–600 candidates (branchiness 0–0.7 × sub-seeds) and picks deterministically.
+  The seed field + "new random maze" button choose the maze; all parameters are stored in the URL hash.
+
+## Page features
+- three.js (v0.187, importmap) preview with open-sleeve slider and cut-away, dark mode (system default +
+  toggle, remembered), unrolled maze + solution canvases side by side (PNG export), binary STL
+  downloads (sleeve flipped), summary with dimensions, difficulty stats and rough print time/filament,
+  changelog card (loads `CHANGELOG.md`), icon. `manifold-3d` WASM (v3.5.5) from jsDelivr.

@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - App icon (`icon.svg`, `icon.png`) shown in the README, the page header and as the browser tab icon.
 
 ### Changed
+- Difficulty is now a named level (Easy, Medium, Hard, Expert, Insane) scaled to the maze size, instead of a number of moves. Hard matches the previous default.
 - Removed the badges from the web page (they remain in the README).
 - "Faceted" outside shape is now random and three-dimensional: the flange and sleeve are convex hulls of jittered points, giving triangular facets that tilt in all directions over the whole outside, including the end edges (deterministic per seed).
 

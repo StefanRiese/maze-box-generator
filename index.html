@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maze Box Generator</title>
+<style>
+  :root { --bg:#f6f3ec; --panel:#fffdf8; --ink:#2b2a27; --muted:#76706a; --line:#ddd6c8; --accent:#1f5c3a; --warn:#b3202a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--ink); background:var(--bg); display:flex; min-height:100vh; }
+  aside { width:340px; flex:none; background:var(--panel); border-right:1px solid var(--line); padding:14px 16px 40px; overflow-y:auto; height:100vh; position:sticky; top:0; }
+  main { flex:1; min-width:0; padding:14px 18px 40px; }
+  h1 { font-size:18px; margin:0 0 2px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:18px 0 6px; border-bottom:1px solid var(--line); padding-bottom:3px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:6px; }
+  label.row { display:grid; grid-template-columns:1fr 78px; gap:8px; align-items:center; margin:4px 0; }
+  label.row span small { color:var(--muted); display:block; font-size:11px; }
+  select { width:100%; padding:3px 5px; border:1px solid var(--line); border-radius:4px; font:inherit; background:#fff; }
+  input[type=number] { width:100%; padding:3px 5px; border:1px solid var(--line); border-radius:4px; font:inherit; background:#fff; }
+  button { font:inherit; padding:6px 10px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:5px; cursor:pointer; }
+  button.sec { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  #status { font-size:12px; color:var(--muted); min-height:18px; }
+  #warn { color:var(--warn); font-size:12px; margin:6px 0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:14px; }
+  .card h3 { margin:0 0 6px; font-size:14px; }
+  #view { width:100%; height:520px; border-radius:6px; background:#e9e4d8; position:relative; overflow:hidden; }
+  #view canvas { display:block; }
+  .viewbar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:8px; font-size:13px; }
+  .viewbar input[type=range] { width:160px; }
+  canvas.maze { width:100%; height:auto; border-radius:6px; background:#fff; }
+  table { border-collapse:collapse; font-size:13px; }
+  td { padding:2px 14px 2px 0; } td:first-child { color:var(--muted); }
+  @media (max-width: 800px) { body{flex-direction:column;} aside{width:auto;height:auto;position:static;} }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<aside>
+  <h1>Maze Box Generator</h1>
+  <div class="sub">3D-printable cylindrical maze box: a cup with a maze in its wall and a sleeve with pins. Everything runs in your browser.</div>
+
+  <h2>Inner space (what you put in)</h2>
+  <label class="row"><span>Diameter<small>mm, usable cavity</small></span><input type="number" id="innerDia" step="0.5" min="10"></label>
+  <label class="row"><span>Height<small>mm, usable cavity</small></span><input type="number" id="innerH" step="1" min="30"></label>
+
+  <h2>Maze</h2>
+  <label class="row"><span>Seed</span><input type="number" id="seed" step="1" min="0"></label>
+  <label class="row"><span>Difficulty<small>target solution length (moves)</small></span><input type="number" id="target" step="1" min="5"></label>
+  <label class="row"><span>Horizontal bias<small>1 = none, 3 = default</small></span><input type="number" id="hbias" step="0.5" min="1" max="10"></label>
+  <label class="row"><span>Pins<small>1–3, evenly spaced</small></span><input type="number" id="pins" step="1" min="1" max="3"></label>
+  <div class="btns"><button class="sec" id="rnd">New random maze</button></div>
+
+  <h2>Shape</h2>
+  <label class="row"><span>Outside shape<small>flange and sleeve</small></span><select id="shape"><option value="0">Round, fluted</option><option value="1">Round, smooth</option><option value="2">Hexagon</option><option value="3">Octagon</option><option value="4">Square</option><option value="5">Faceted (16 flats)</option></select></label>
+  <label class="row"><span>Hollow polygon sleeve<small>sealed pockets in the corners</small></span><select id="hollow"><option value="1">Yes</option><option value="0">No (solid)</option></select></label>
+  <label class="row"><span>Groove width<small>mm at groove floor</small></span><input type="number" id="grooveW" step="0.1" min="2.5"></label>
+  <label class="row"><span>Groove depth</span><input type="number" id="depth" step="0.1" min="1"></label>
+  <label class="row"><span>Sleeve wall</span><input type="number" id="wall" step="0.1" min="1.2"></label>
+  <label class="row"><span>Detent strength<small>click interference, 0 = off</small></span><input type="number" id="detent" step="0.05" min="0" max="0.6"></label>
+  <label class="row"><span>Bed chamfer<small>45°, both bed-contact edges</small></span><input type="number" id="bedChamfer" step="0.1" min="0" max="2"></label>
+
+  <h2>Tolerances</h2>
+  <label class="row"><span>Radial sleeve clearance</span><input type="number" id="clear" step="0.05" min="0.1"></label>
+  <label class="row"><span>Pin tip to groove floor</span><input type="number" id="pinFloor" step="0.05" min="0.1"></label>
+  <label class="row"><span>Pin width<small>diamond diagonal; side play derived</small></span><input type="number" id="pinW" step="0.1" min="1.5"></label>
+  <label class="row"><span>Axial gap rim / flange</span><input type="number" id="gapAx" step="0.1" min="0.2"></label>
+  <label class="row"><span>Axial gap at top</span><input type="number" id="gapTop" step="0.1" min="0.2"></label>
+
+  <div class="btns"><button id="gen">Generate 3D model</button><button class="sec" id="reset">Defaults</button></div>
+  <div id="status"></div>
+  <div id="warn"></div>
+</aside>
+
+<main>
+  <div class="card">
+    <h3>3D preview</h3>
+    <div id="view"></div>
+    <div class="viewbar">
+      <label>Open sleeve <input type="range" id="lift" min="0" max="100" value="0"></label>
+      <label><input type="checkbox" id="showSleeve" checked> sleeve</label>
+      <label><input type="checkbox" id="section"> cut-away</label>
+    </div>
+    <div class="btns">
+      <button id="dlInner" disabled>Download inner STL</button>
+      <button id="dlSleeve" disabled>Download sleeve STL</button>
+    </div>
+  </div>
+
+  <div class="card"><h3>Summary</h3><table id="summary"></table></div>
+
+  <div class="card"><h3>Unrolled maze</h3><canvas class="maze" id="cMaze"></canvas>
+    <div class="btns"><button class="sec" id="dlMaze">Download PNG</button></div></div>
+  <div class="card"><h3>Solution</h3><canvas class="maze" id="cSol"></canvas>
+    <div class="btns"><button class="sec" id="dlSol">Download PNG</button></div></div>
+</main>
+
+<script type="module">
+// ======================= CORE BEGIN (pure logic; also run in Node for verification) =======================
+let Manifold, CrossSection;
+function setWasm(w) { Manifold = w.Manifold; CrossSection = w.CrossSection; }
+
+const SEG = 180;               // circular resolution
+const FLANGE_H = 6.0, FLOOR = 2.0, INNER_WALL = 1.8, NUB_H = 4.0;
+const NUB_ROUND = 0.6, NUB_TIP = 0.5;
+const DET_BASE = 2.4, DET_TOP = 0.6;
+
+const DEFAULTS = {
+  innerDia: 36.4, innerH: 86.2, seed: 1, target: 55, hbias: 3, pins: 2,
+  shape: 0, hollow: 1, grooveW: 4.0, depth: 2.0, wall: 2.4, detent: 0.3, bedChamfer: 0.6,
+  clear: 0.4, pinFloor: 0.5, pinW: 3.5, gapAx: 0.6, gapTop: 0.6,
+};
+
+const mod = (a, n) => ((a % n) + n) % n;
+
+// derive every dimension from the parameters
+function derive(P) {
+  const D = { ...P };
+  D.REPEAT = P.pins;
+  D.R_CAV = P.innerDia / 2;
+  D.R_MAZE = D.R_CAV + P.depth + INNER_WALL;
+  D.R_BOT = D.R_MAZE - P.depth;
+  D.R_SLV_IN = D.R_MAZE + P.clear;
+  D.R_SLV_OUT = D.R_SLV_IN + P.wall;
+  D.R_FLANGE = D.R_SLV_OUT;
+  D.INNER_H = FLOOR + P.innerH;
+  D.Z0 = FLANGE_H + P.gapAx + NUB_H;
+  const zTopMax = D.INNER_H - P.grooveW / 2 - P.depth - 1.6;
+  const minPitch = P.grooveW + P.depth + 2.0;       // groove + 45deg ceiling + 2 mm wall
+  D.ROWS = Math.max(1, Math.floor((zTopMax - D.Z0) / minPitch + 1e-9) + 1);
+  D.PITCH_Z = D.ROWS > 1 ? (zTopMax - D.Z0) / (D.ROWS - 1) : minPitch;
+  D.COLS = Math.max(3, Math.floor(2 * Math.PI * D.R_BOT / (D.REPEAT * (P.grooveW + 2.2)) + 1e-9));
+  D.COL_ANG = 360 / D.REPEAT / D.COLS;
+  D.HALF_ANG = (P.grooveW / 2 / D.R_BOT) * 180 / Math.PI;
+  D.SLV_LEN = D.INNER_H + P.gapTop - (FLANGE_H + P.gapAx);
+  D.TOP = P.wall;
+  // pin: diamond with rounded corners loses (sqrt2-1)*round of its tip extent on each side
+  D.PIN_EFF_W = P.pinW - 2 * NUB_ROUND * (Math.SQRT2 - 1);
+  D.SIDE_PLAY = (P.grooveW - D.PIN_EFF_W) / 2;
+  D.warnings = [];
+  if (D.ROWS < 3) D.warnings.push('Very few maze rows – make the inner space taller.');
+  if (D.SIDE_PLAY < 0.2) D.warnings.push('Pin is too wide for the groove (side play < 0.2 mm).');
+  if (D.SIDE_PLAY > 1.2) D.warnings.push('Pin is much narrower than the groove (sloppy fit).');
+  if (P.pinW / 2 + 1.0 > NUB_H) D.warnings.push('Pin is too wide for the pin height position.');
+  if (P.pinFloor + P.detent > P.depth) D.warnings.push('Detent + pin clearance exceed groove depth.');
+  return D;
+}
+
+// ---------------- maze generation ----------------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const key = (c, r) => c + ',' + r;
+
+function makeMaze(D, seed) {
+  const { COLS, ROWS } = D;
+  const rnd = mulberry32(seed);
+  const goal = [Math.floor(rnd() * COLS), 0];
+  const visited = new Set([key(...goal)]);
+  const edges = [];
+  const stack = [goal];
+  while (stack.length) {
+    const [c, r] = stack[stack.length - 1];
+    const nb = [];
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = [mod(c + dc, COLS), r + dr];
+      if (n[1] >= 0 && n[1] < ROWS && !visited.has(key(...n))) nb.push(n);
+    }
+    if (!nb.length) { stack.pop(); continue; }
+    const w = nb.map(n => n[1] === r ? D.hbias : 1);
+    let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0;
+    while (i < nb.length - 1 && x >= w[i]) { x -= w[i]; i++; }
+    const n = nb[i];
+    visited.add(key(...n)); edges.push([[c, r], n]); stack.push(n);
+  }
+  const adj = buildAdj(edges);
+  const dist = bfsDist(adj, goal);
+  let entry = null;
+  for (let c = 0; c < COLS; c++) {
+    if (!entry || dist.get(key(c, ROWS - 1)) > dist.get(key(...entry))) entry = [c, ROWS - 1];
+  }
+  return { edges, goal, entry, length: dist.get(key(...entry)), seed };
+}
+function buildAdj(edges) {
+  const adj = new Map();
+  const add = (a, b) => { const k = key(...a); if (!adj.has(k)) adj.set(k, []); adj.get(k).push(b); };
+  for (const [a, b] of edges) { add(a, b); add(b, a); }
+  return adj;
+}
+function bfsDist(adj, goal) {
+  const dist = new Map([[key(...goal), 0]]); const q = [goal];
+  for (let i = 0; i < q.length; i++) {
+    const cell = q[i];
+    for (const n of adj.get(key(...cell)) || []) if (!dist.has(key(...n))) { dist.set(key(...n), dist.get(key(...cell)) + 1); q.push(n); }
+  }
+  return dist;
+}
+// seed -> deterministic search over sub-seeds for the maze closest to the target length
+function bestMaze(D, seed, target, tries = 300) {
+  let best = null;
+  for (let i = 0; i < tries; i++) {
+    const m = makeMaze(D, (seed * 1000 + i) >>> 0);
+    if (!best || Math.abs(m.length - target) < Math.abs(best.length - target)) best = m;
+    if (best.length === target) break;
+  }
+  best.adj = buildAdj(best.edges);
+  best.path = solve(best);
+  return best;
+}
+// path from entry to goal (list of [c,r])
+function solve(m) {
+  const adj = m.adj || buildAdj(m.edges);
+  const prev = new Map([[key(...m.goal), null]]); const q = [m.goal];
+  for (let i = 0; i < q.length; i++) {
+    for (const n of adj.get(key(...q[i])) || []) if (!prev.has(key(...n))) { prev.set(key(...n), q[i]); q.push(n); }
+  }
+  const path = [m.entry];
+  while (key(...path[path.length - 1]) !== key(...m.goal)) path.push(prev.get(key(...path[path.length - 1])));
+  return path;
+}
+
+// ---------------- geometry helpers ----------------
+const V = (x, y, z) => [x, y, z];
+
+function sector(r0, r1, z0, z1, a0, a1, chamfer = false) {
+  const pts = chamfer
+    ? [[r0, z0], [r1, z0], [r1, z1 + (r1 - r0)], [r0, z1]]
+    : [[r0, z0], [r1, z0], [r1, z1], [r0, z1]];
+  const span = a1 - a0;
+  const segs = Math.max(4, Math.floor(SEG * span / 360) + 2);
+  return Manifold.revolve(new CrossSection([pts]), segs, span).rotate(V(0, 0, a0));
+}
+const cyl = (r, h, z = 0) => Manifold.cylinder(h, r, r, SEG).translate(V(0, 0, z));
+
+function edgeChamfer(r, z, c, up) {
+  const e = 1.0;
+  const big = Manifold.cylinder(c + e, r + 2, r + 2, SEG);
+  if (up) {
+    const cone = Manifold.cylinder(c + e, r - c - e, r, SEG);
+    return big.subtract(cone).translate(V(0, 0, z - e));
+  }
+  const cone = Manifold.cylinder(c + e, r, r - c - e, SEG);
+  return big.subtract(cone).translate(V(0, 0, z - c));
+}
+// outer profile for the flange/sleeve: apothem (flat-to-centre distance) = r, so the wall never gets thinner than for the round shape
+const SIDES = { 2: [6, 2.0], 3: [8, 1.5], 4: [4, 3.0], 5: [16, 0.3] };
+function outerProfile(shape, r) {
+  const [n, rc] = SIDES[shape];
+  const R = r / Math.cos(Math.PI / n), pts = [];
+  for (let i = 0; i < n; i++) { const a = Math.PI / n + 2 * Math.PI * i / n; pts.push([R * Math.cos(a), R * Math.sin(a)]); }
+  return new CrossSection([pts]).offset(-rc, 'Round', 2.0, 24).offset(rc, 'Round', 2.0, 24);
+}
+// prism of the profile from z0 with height h and an optional 45deg chamfer c at the bottom or top face
+function prism(cs, z0, h, c, chamferTop) {
+  if (!(c > 0)) return Manifold.extrude(cs, h).translate(V(0, 0, z0));
+  const slab = (p, z) => Manifold.extrude(p, 0.001).translate(V(0, 0, z));
+  const small = cs.offset(-c, 'Round', 2.0, 24);
+  if (chamferTop) {
+    const top = Manifold.hull([slab(cs, z0 + h - c - 0.001), slab(small, z0 + h - 0.001)]);
+    return Manifold.extrude(cs, h - c).translate(V(0, 0, z0)).add(top);
+  }
+  return Manifold.hull([slab(small, z0), slab(cs, z0 + c)]).add(Manifold.extrude(cs, h - c).translate(V(0, 0, z0 + c)));
+}
+const isPoly = D => D.shape >= 2;
+
+function flutes(r, z0, z1, n, fr) {
+  const cuts = [];
+  for (let i = 0; i < n; i++) cuts.push(Manifold.cylinder(z1 - z0, fr, fr, 24).translate(V(r, 0, z0)).rotate(V(0, 0, i * 360 / n)));
+  return Manifold.union(cuts);
+}
+
+// ---------------- parts ----------------
+function detents(D, m) {
+  if (D.detent <= 0) return null;
+  const { R_BOT, Z0, PITCH_Z, COLS, REPEAT, COL_ANG, HALF_ANG } = D;
+  const h = D.pinFloor + D.detent;
+  const b = DET_BASE / 2, t = DET_TOP / 2;
+  const hw = D.grooveW / 2 + 0.3;
+  const [gc, gr] = m.goal;
+  const parts = [];
+  for (const e of m.edges) {
+    let other = null;
+    if (e[0][0] === gc && e[0][1] === gr) other = e[1];
+    else if (e[1][0] === gc && e[1][1] === gr) other = e[0];
+    if (!other) continue;
+    const [oc, orow] = other;
+    for (let k = 0; k < REPEAT; k++) {
+      const off = k * 360 / REPEAT;
+      if (orow === gr) {
+        const dc = mod(oc - gc + COLS / 2, COLS) - COLS / 2;
+        const a = off + (gc + 0.5 * dc) * COL_ANG;
+        const prof = new CrossSection([[[R_BOT - 0.4, -b], [R_BOT + h, -t], [R_BOT + h, t], [R_BOT - 0.4, b]]]);
+        parts.push(Manifold.extrude(prof, 2 * hw).translate(V(0, 0, Z0 + gr * PITCH_Z - hw)).rotate(V(0, 0, a)));
+      } else {
+        const zc = Z0 + (gr + 0.5 * (orow - gr)) * PITCH_Z;
+        const prof = new CrossSection([[[R_BOT - 0.4, zc - b], [R_BOT + h, zc - t], [R_BOT + h, zc + t], [R_BOT - 0.4, zc + b]]]);
+        const ha = HALF_ANG + 1.0;
+        parts.push(Manifold.revolve(prof, 12, 2 * ha).rotate(V(0, 0, off + gc * COL_ANG - ha)));
+      }
+    }
+  }
+  return parts.length ? Manifold.union(parts) : null;
+}
+
+function buildInner(D, m) {
+  const { R_FLANGE, R_MAZE, R_CAV, INNER_H, R_BOT, Z0, PITCH_Z, COLS, ROWS, REPEAT, COL_ANG, HALF_ANG } = D;
+  const poly = isPoly(D);
+  let body = (poly ? prism(outerProfile(D.shape, R_FLANGE), 0, FLANGE_H, D.bedChamfer, false) : cyl(R_FLANGE, FLANGE_H))
+    .add(cyl(R_MAZE, INNER_H - FLANGE_H, FLANGE_H));
+  body = body.subtract(cyl(R_CAV, INNER_H, FLOOR));
+  body = body.subtract(Manifold.cylinder(1.0, R_CAV, R_CAV + 1.0, SEG).translate(V(0, 0, INNER_H - 1.0)));
+  if (!poly) {
+    if (D.shape === 0) body = body.subtract(flutes(R_FLANGE + 0.6, 0, FLANGE_H, 36, 1.2));
+    if (D.bedChamfer > 0) body = body.subtract(edgeChamfer(R_FLANGE, 0, D.bedChamfer, true));
+  }
+
+  const cuts = [];
+  const rr0 = R_BOT, rr1 = R_MAZE + 1, hw = D.grooveW / 2;
+  const z = r => Z0 + r * PITCH_Z;
+  for (let k = 0; k < REPEAT; k++) {
+    const off = k * 360 / REPEAT;
+    const ang = c => off + c * COL_ANG;
+    for (let c = 0; c < COLS; c++)
+      for (let r = 0; r < ROWS; r++)
+        cuts.push(sector(rr0 - 0.03, rr1, z(r) - hw - 0.03, z(r) + hw + 0.03, ang(c) - HALF_ANG - 0.1, ang(c) + HALF_ANG + 0.1, true));
+    for (const [[c1, r1], [c2, r2]] of m.edges) {
+      if (r1 === r2) {
+        const a0 = mod(c2 - c1, COLS) === 1 ? ang(c1) : ang(c2);
+        cuts.push(sector(rr0, rr1, z(r1) - hw, z(r1) + hw, a0 - HALF_ANG, a0 + COL_ANG + HALF_ANG, true));
+      } else {
+        cuts.push(sector(rr0, rr1, z(Math.min(r1, r2)) - hw, z(Math.max(r1, r2)) + hw, ang(c1) - HALF_ANG, ang(c1) + HALF_ANG, true));
+      }
+    }
+    const [ec, er] = m.entry;
+    cuts.push(sector(rr0, rr1, z(er) - hw, INNER_H + 1, ang(ec) - HALF_ANG, ang(ec) + HALF_ANG));
+    cuts.push(sector(rr0, rr1, INNER_H - 1.5, INNER_H + 1, ang(ec) - HALF_ANG - 3, ang(ec) + HALF_ANG + 3));
+  }
+  body = body.subtract(Manifold.union(cuts));
+  const det = detents(D, m);
+  return det ? body.add(det) : body;
+}
+
+// Sleeve in "closed" coordinates: rim at z=0, closed top at z=SLV_LEN+TOP.
+function buildSleeve(D, m) {
+  const { R_SLV_OUT, R_SLV_IN, SLV_LEN, TOP, R_BOT, REPEAT } = D;
+  const poly = isPoly(D);
+  let body = (poly ? prism(outerProfile(D.shape, R_SLV_OUT), 0, SLV_LEN + TOP, D.bedChamfer, true) : cyl(R_SLV_OUT, SLV_LEN + TOP)).subtract(cyl(R_SLV_IN, SLV_LEN, -0.01));
+  body = body.subtract(Manifold.cylinder(0.8, R_SLV_IN + 0.8, R_SLV_IN, SEG).translate(V(0, 0, -0.01)));
+  if (poly && D.hollow) {
+    // sealed pockets between a round bore wall (pins stay embedded in it) and a 1.2 mm polygon skin.
+    // The rim-side end is tapered at 45deg so it prints (top-down) without bridging.
+    const SKIN = 1.2, RING = Math.min(D.wall, 1.6);
+    const pocket = outerProfile(D.shape, R_SLV_OUT).offset(-SKIN, 'Round', 2.0, 24).subtract(CrossSection.circle(R_SLV_IN + RING, SEG));
+    const z0 = Math.max(SKIN, 1.6), h = SLV_LEN + TOP - SKIN - z0;
+    if (!pocket.isEmpty() && h > 4) {
+      const voids = pocket.decompose().filter(pc => pc.area() > 4).map(pc => prism(pc, z0, h, Math.min(2.0, h / 3), false));
+      if (voids.length) body = body.subtract(Manifold.union(voids));
+    }
+  }
+  if (!poly) {
+    if (D.shape === 0) body = body.subtract(flutes(R_SLV_OUT + 0.6, 0, SLV_LEN + TOP - 3, 36, 1.2));
+    if (D.bedChamfer > 0) body = body.subtract(edgeChamfer(R_SLV_OUT, SLV_LEN + TOP, D.bedChamfer, false));
+  }
+  const d = D.pinW / 2;
+  const diamond = new CrossSection([[[0, -d], [d, 0], [0, d], [-d, 0]]]);
+  const rounded = diamond.offset(-NUB_ROUND, 'Round', 2.0, 48).offset(NUB_ROUND, 'Round', 2.0, 48);
+  const tip = rounded.offset(-NUB_TIP, 'Round', 2.0, 48);
+  const rTip = R_BOT + D.pinFloor;
+  const length = R_SLV_IN + 1.0 - rTip;
+  const entryAng0 = m.goal[0] * D.COL_ANG;        // pins start at the goal when closed
+  const pins = [];
+  for (let k = 0; k < REPEAT; k++) {
+    const bodyP = Manifold.extrude(rounded, length - NUB_TIP).translate(V(0, 0, NUB_TIP));
+    const tipP = Manifold.extrude(tip, 0.01);
+    let p = Manifold.hull([bodyP, tipP]);
+    p = p.rotate(V(0, -90, 0)).mirror(V(1, 0, 0));
+    p = p.translate(V(rTip, 0, NUB_H)).rotate(V(0, 0, entryAng0 + k * 360 / REPEAT));
+    pins.push(p);
+  }
+  return body.add(Manifold.union(pins));
+}
+
+// sleeve flipped top-down so its closed top sits on the bed
+function sleeveForPrint(slv) {
+  const f = slv.rotate(V(180, 0, 0));
+  return f.translate(V(0, 0, -f.boundingBox().min[2]));
+}
+
+function meshToSTL(man, name = 'maze box') {
+  const mesh = man.getMesh();
+  const np = mesh.numProp, vp = mesh.vertProperties, tv = mesh.triVerts;
+  const nt = tv.length / 3;
+  const buf = new ArrayBuffer(84 + 50 * nt), dv = new DataView(buf);
+  const hdr = new TextEncoder().encode(name.slice(0, 79));
+  new Uint8Array(buf).set(hdr, 0);
+  dv.setUint32(80, nt, true);
+  let o = 84;
+  for (let t = 0; t < nt; t++) {
+    const i0 = tv[3 * t] * np, i1 = tv[3 * t + 1] * np, i2 = tv[3 * t + 2] * np;
+    const ax = vp[i1] - vp[i0], ay = vp[i1 + 1] - vp[i0 + 1], az = vp[i1 + 2] - vp[i0 + 2];
+    const bx = vp[i2] - vp[i0], by = vp[i2 + 1] - vp[i0 + 1], bz = vp[i2 + 2] - vp[i0 + 2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    dv.setFloat32(o, nx, true); dv.setFloat32(o + 4, ny, true); dv.setFloat32(o + 8, nz, true); o += 12;
+    for (const i of [i0, i1, i2]) {
+      dv.setFloat32(o, vp[i], true); dv.setFloat32(o + 4, vp[i + 1], true); dv.setFloat32(o + 8, vp[i + 2], true); o += 12;
+    }
+    dv.setUint16(o, 0, true); o += 2;
+  }
+  return buf;
+}
+
+// rough estimates, calibrated on the reference design (~3.75 h and ~75 g for ~V_REF mm3 of solid)
+const V_REF = 64400, H_REF = 3.75, G_REF = 75;
+function estimate(volInner, volSleeve) {
+  const v = volInner + volSleeve;
+  return { hours: H_REF * v / V_REF, grams: G_REF * v / V_REF };
+}
+// ======================= CORE END =======================
+
+if (typeof document !== 'undefined') {
+// ======================= UI =======================
+const THREE = await import('three');
+const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+const wasmMod = await import('https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js');
+const wasm = await wasmMod.default();
+wasm.setup();
+setWasm(wasm);
+
+const $ = id => document.getElementById(id);
+const FIELDS = Object.keys(DEFAULTS);
+function readParams() {
+  const P = {};
+  for (const f of FIELDS) { const v = parseFloat($(f).value); P[f] = Number.isFinite(v) ? v : DEFAULTS[f]; }
+  P.pins = Math.min(3, Math.max(1, Math.round(P.pins)));
+  P.seed = Math.max(0, Math.round(P.seed));
+  P.hollow = P.hollow ? 1 : 0;
+  P.shape = Math.min(5, Math.max(0, Math.round(P.shape)));
+  return P;
+}
+function writeParams(P) { for (const f of FIELDS) $(f).value = P[f]; }
+function loadHash() {
+  const P = { ...DEFAULTS };
+  for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in P && Number.isFinite(+v)) P[k] = +v;
+  return P;
+}
+function saveHash(P) { history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(P).map(([k, v]) => [k, String(v)]))); }
+
+// ---------- 2D drawing (port of draw.py) ----------
+const SC = 8; // px per mm
+function drawMaze(canvas, D, m, solution) {
+  const { R_MAZE, INNER_H, Z0, PITCH_Z, COLS, ROWS, REPEAT } = D;
+  const CIRC = 2 * Math.PI * R_MAZE, px = CIRC / (REPEAT * COLS), w = D.grooveW;
+  const M = 4 * 0 + 28; // margin px
+  const topPad = 11, botPad = 3;
+  const Wp = Math.round(CIRC * SC), Hp = Math.round((INNER_H + topPad + botPad) * SC);
+  canvas.width = Wp + 2 * M; canvas.height = Hp + 2 * M;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const sx = x => M + x * SC, sy = zz => M + (INNER_H + topPad - zz) * SC;
+  const rect = (x, zc, ww, hh, col) => { ctx.fillStyle = col; ctx.fillRect(sx(x), sy(zc + hh), ww * SC, hh * SC); };
+  ctx.save();
+  ctx.beginPath(); ctx.rect(M, M, Wp, Hp); ctx.clip();
+  rect(0, FLANGE_H, CIRC, INNER_H - FLANGE_H, '#f4ecd8');
+  rect(0, 0, CIRC, FLANGE_H, '#c9bfa6');
+  const g = '#1f5c3a';
+  const [gc, gr] = m.goal, [ec, er] = m.entry;
+  const SHIFT = mod(3 - gc, COLS);
+  const X = (k, c) => (((k * COLS + c + SHIFT) % (REPEAT * COLS)) * px + px / 2);
+  const Z = r => Z0 + r * PITCH_Z;
+  for (let k = 0; k < REPEAT; k++) {
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) rect(X(k, c) - w / 2, Z(r) - w / 2, w, w, g);
+    for (const [[c1, r1], [c2, r2]] of m.edges) {
+      if (r1 === r2) {
+        const a = mod(c2 - c1, COLS) === 1 ? c1 : c2;
+        const x0 = X(k, a) - w / 2;
+        for (const xx of [x0, x0 - CIRC, x0 + CIRC]) rect(xx, Z(r1) - w / 2, px + w, w, g);
+      } else {
+        rect(X(k, c1) - w / 2, Z(Math.min(r1, r2)) - w / 2, w, Math.abs(r2 - r1) * PITCH_Z + w, g);
+      }
+    }
+    rect(X(k, ec) - w / 2, Z(er), w, INNER_H - Z(er) + 0.01, g);
+  }
+  ctx.restore();
+  // labels, markers, solution
+  ctx.lineWidth = 1; ctx.strokeStyle = '#000';
+  for (const x of [0, CIRC]) { ctx.beginPath(); ctx.moveTo(sx(x), sy(-botPad)); ctx.lineTo(sx(x), sy(INNER_H + topPad)); ctx.stroke(); }
+  ctx.setLineDash([3, 4]); ctx.strokeStyle = '#888';
+  for (let k = 1; k < REPEAT; k++) { ctx.beginPath(); ctx.moveTo(sx(k * CIRC / REPEAT), sy(0)); ctx.lineTo(sx(k * CIRC / REPEAT), sy(INNER_H)); ctx.stroke(); }
+  ctx.setLineDash([]);
+  ctx.save(); ctx.beginPath(); ctx.rect(M, M, Wp, Hp); ctx.clip();
+  for (let k = 0; k < REPEAT; k++) {
+    const xs = X(k, ec);
+    ctx.strokeStyle = ctx.fillStyle = '#b3202a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(sx(xs), sy(INNER_H + 7)); ctx.lineTo(sx(xs), sy(INNER_H + 0.8)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx(xs), sy(INNER_H + 0.5)); ctx.lineTo(sx(xs) - 6, sy(INNER_H + 0.5) - 10); ctx.lineTo(sx(xs) + 6, sy(INNER_H + 0.5) - 10); ctx.fill();
+    ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('START', sx(xs), sy(INNER_H + 8.2));
+    ctx.fillStyle = '#d9a400'; ctx.beginPath(); ctx.arc(sx(X(k, gc)), sy(Z(gr)), 1.6 * SC, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5a4a2a'; ctx.font = '12px system-ui';
+    ctx.fillText('closed', sx(X(k, gc)), sy(Z(gr) - 6.2) + 10); ctx.fillText('(pin rests here)', sx(X(k, gc)), sy(Z(gr) - 6.2) + 24);
+    ctx.strokeStyle = '#b3202a'; ctx.lineWidth = 3.5;
+    if (D.detent > 0) for (const n of m.adj.get(key(gc, gr))) {
+      const dc = mod(n[0] - gc + COLS / 2, COLS) - COLS / 2, dr = n[1] - gr;
+      const xm = X(k, gc) + 0.5 * dc * px, zm = Z(gr) + 0.5 * dr * PITCH_Z;
+      ctx.beginPath();
+      if (dr === 0) { ctx.moveTo(sx(xm), sy(zm - w / 2)); ctx.lineTo(sx(xm), sy(zm + w / 2)); }
+      else { ctx.moveTo(sx(xm - w / 2), sy(zm)); ctx.lineTo(sx(xm + w / 2), sy(zm)); }
+      ctx.stroke();
+    }
+    if (solution) {
+      const pts = [[X(k, ec), INNER_H + 0.5]]; let xc = X(k, ec);
+      m.path.forEach((a, i) => {
+        pts.push([xc, Z(a[1])]);
+        const b = m.path[i + 1]; if (b) xc += (mod(b[0] - a[0] + COLS / 2, COLS) - COLS / 2) * px;
+      });
+      ctx.strokeStyle = '#e0a800'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      for (const sh of [0, CIRC, -CIRC]) {
+        ctx.beginPath(); pts.forEach(([x, zz], i) => i ? ctx.lineTo(sx(x + sh), sy(zz)) : ctx.moveTo(sx(x + sh), sy(zz))); ctx.stroke();
+      }
+    }
+  }
+  ctx.fillStyle = '#5a4a2a'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('base flange', sx(CIRC / 4), sy(FLANGE_H / 2) + 4);
+  ctx.restore();
+  ctx.fillStyle = '#333'; ctx.font = '13px system-ui'; ctx.textAlign = 'left';
+  const title = solution
+    ? `Maze box: solution (gold line, ${m.length} moves); red bars = click-lock bumps`
+    : `Maze box: unrolled maze (${REPEAT > 1 ? 'all ' + REPEAT + ' sections are identical, one per pin' : 'one pin'}; left and right edges join)`;
+  ctx.fillText(title, M, 18);
+}
+
+// ---------- 3D preview ----------
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.localClippingEnabled = true;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9e4d8);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000); camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 1.2));
+const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(120, -160, 200); scene.add(dl);
+const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const matInner = new THREE.MeshStandardMaterial({ color: 0xd9c9a0, roughness: .7, flatShading: true, side: THREE.DoubleSide });
+const matSleeve = new THREE.MeshStandardMaterial({ color: 0x3d7a59, roughness: .6, flatShading: true, side: THREE.DoubleSide });
+let meshInner = null, meshSleeve = null;
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+function toGeometry(man) {
+  const mesh = man.getMesh(), np = mesh.numProp, n = mesh.vertProperties.length / np;
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[3 * i] = mesh.vertProperties[i * np]; pos[3 * i + 1] = mesh.vertProperties[i * np + 1]; pos[3 * i + 2] = mesh.vertProperties[i * np + 2]; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(mesh.triVerts.slice(), 1));
+  return g;
+}
+
+// ---------- state / pipeline ----------
+let cur = null;   // { P, D, maze, inner, sleeve, closedZ }
+const status = s => { $('status').textContent = s; };
+
+function updateMaze() {
+  const P = readParams(); const D = derive(P);
+  const maze = bestMaze(D, P.seed, P.target);
+  cur = { ...(cur || {}), P, D, maze };
+  drawMaze($('cMaze'), D, maze, false); drawMaze($('cSol'), D, maze, true);
+  $('warn').textContent = D.warnings.join(' ');
+  saveHash(P);
+  summary(null);
+  $('gen').textContent = 'Generate 3D model';
+}
+
+function summary(est) {
+  const { D, maze } = cur;
+  const rows = [
+    ['Closed size', `${D.shape >= 2 ? ['', '', 'hexagon', 'octagon', 'square', 'faceted'][D.shape] + ' ' + (2 * D.R_FLANGE).toFixed(1) + ' mm across flats' : 'Ø' + (2 * D.R_FLANGE).toFixed(1)} × ${(D.INNER_H + D.gapTop + D.TOP).toFixed(1)} mm`],
+    ['Cavity', `Ø${(2 * D.R_CAV).toFixed(1)} × ${D.innerH.toFixed(1)} mm`],
+    ['Maze', `${D.ROWS} rows × ${D.COLS} columns × ${D.REPEAT} pin${D.REPEAT > 1 ? 's' : ''}, row pitch ${D.PITCH_Z.toFixed(2)} mm`],
+    ['Solution', `${maze.length} moves (seed ${maze.seed})`],
+    ['Pin side play', `${D.SIDE_PLAY.toFixed(2)} mm per side`],
+  ];
+  if (est) rows.push(['Print time (rough)', `~${est.hours.toFixed(1)} h at 0.3 mm layers`], ['PLA (rough)', `~${Math.round(est.grams)} g`]);
+  $('summary').innerHTML = rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+}
+
+async function generate() {
+  $('gen').disabled = true; status('Building geometry…');
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const t0 = performance.now();
+    const { D, maze } = cur;
+    const inner = buildInner(D, maze), sleeve = buildSleeve(D, maze);
+    const closedZ = FLANGE_H + D.gapAx;
+    cur.inner = inner; cur.sleeve = sleeve; cur.closedZ = closedZ;
+    for (const mm of [meshInner, meshSleeve]) if (mm) { scene.remove(mm); mm.geometry.dispose(); }
+    meshInner = new THREE.Mesh(toGeometry(inner), matInner);
+    meshSleeve = new THREE.Mesh(toGeometry(sleeve), matSleeve);
+    scene.add(meshInner, meshSleeve);
+    const first = !cur.framed; cur.framed = true;
+    applyView(first);
+    const overlap = inner.intersect(sleeve.translate(V(0, 0, closedZ))).volume();
+    const est = estimate(inner.volume(), sleeve.volume());
+    summary(est);
+    $('dlInner').disabled = $('dlSleeve').disabled = false;
+    status(`Done in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${inner.numTri() + sleeve.numTri()} triangles · closed-position overlap ${overlap.toFixed(2)} mm³ (detent bumps only)`);
+  } catch (e) { console.error(e); status('Error: ' + e.message); }
+  $('gen').disabled = false;
+}
+
+function applyView(frame) {
+  if (!cur || !cur.inner) return;
+  const D = cur.D, open = +$('lift').value / 100 * (D.SLV_LEN + 10);
+  meshSleeve.position.z = cur.closedZ + open;
+  meshSleeve.visible = $('showSleeve').checked;
+  const sec = $('section').checked;
+  for (const mt of [matInner, matSleeve]) { mt.clippingPlanes = sec ? [clip] : []; mt.needsUpdate = true; }
+  if (frame) {
+    const h = D.INNER_H + D.TOP + D.SLV_LEN;
+    const dist = 1.9 * Math.max(h, 2 * D.R_FLANGE);
+    controls.target.set(0, 0, h / 2);
+    camera.position.set(dist * 0.5, -dist * 0.8, h / 2 + dist * 0.35);
+  }
+}
+
+function download(name, data, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('dlInner').onclick = () => download('Maze Box - Inner.stl', meshToSTL(cur.inner, 'Maze Box - Inner'), 'model/stl');
+$('dlSleeve').onclick = () => download('Maze Box - Sleeve.stl', meshToSTL(sleeveForPrint(cur.sleeve), 'Maze Box - Sleeve'), 'model/stl');
+const dlPng = (c, name) => c.toBlob(b => download(name, b, 'image/png'));
+$('dlMaze').onclick = () => dlPng($('cMaze'), 'Maze Box - Maze 2D.png');
+$('dlSol').onclick = () => dlPng($('cSol'), 'Maze Box - Solution.png');
+
+$('gen').onclick = generate;
+$('rnd').onclick = () => { $('seed').value = Math.floor(Math.random() * 100000); updateMaze(); generate(); };
+$('reset').onclick = () => { writeParams(DEFAULTS); updateMaze(); };
+for (const f of FIELDS) $(f).addEventListener('change', () => { updateMaze(); $('gen').textContent = 'Generate 3D model (parameters changed)'; });
+for (const id of ['lift', 'showSleeve', 'section']) $(id).addEventListener('input', () => applyView(false));
+
+writeParams(loadHash());
+updateMaze();
+generate();
+}
+</script>
+</body>
+</html>

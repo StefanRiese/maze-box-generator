@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-07
+
+First release: a two-part, 3D-printable cylindrical maze box (a container for a rolled-up voucher), designed for a Prusa MK3S.
+
+### Added
+- Python generator (`mazebox.py`) writing `Maze Box - Inner.stl` and `Maze Box - Sleeve.stl`, plus `sim.py` (collision check along the solution) and `draw.py` (unrolled maze and solution PNGs).
+- Browser generator (`index.html`, hostable on GitHub Pages): geometry via `manifold-3d` WASM, 3D preview via three.js. No build step and no server.
+  - Parameters: cavity diameter and height (rows and columns are derived), groove width and depth, sleeve wall, 1–3 pins, detent strength, bed chamfer.
+  - All tolerances: radial sleeve clearance, pin tip to groove floor, pin width (side play is derived), axial gaps at rim and top.
+  - Seeded maze generation with a "new random maze" button, target solution length (difficulty) and horizontal bias. Parameters are stored in the URL hash.
+  - Outputs: 3D preview (open-sleeve slider, cut-away), unrolled maze and solution canvases, binary STL download for both parts (sleeve flipped for printing), PNG download, dimension summary and a rough print time and filament estimate.
+- Outside shapes for flange and sleeve: round fluted (default), round smooth, hexagon, octagon, square and faceted (16 flats).
+- Polygon sleeves are hollowed out: sealed corner pockets with a 45° taper (printable top-down without bridging) save filament; can be switched off.
+
+### Verified
+- Default parameters reproduce the Python sleeve STL byte for byte.
+- All shapes produce valid manifolds with no closed-position overlap and a clear solution path (only the intended 0.3 mm detent click collides).

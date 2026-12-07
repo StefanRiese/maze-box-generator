@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maze Box Generator</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
   :root { --bg:#f6f3ec; --panel:#fffdf8; --ink:#2b2a27; --muted:#76706a; --line:#ddd6c8; --accent:#1f5c3a; --warn:#b3202a; }
   * { box-sizing: border-box; }
@@ -48,7 +49,7 @@
 </head>
 <body>
 <aside>
-  <h1>Maze Box Generator</h1>
+  <h1><img src="icon.svg" alt="" width="28" height="28" style="vertical-align:-6px;margin-right:6px">Maze Box Generator</h1>
   <div class="sub">3D-printable cylindrical maze box: a cup with a maze in its wall and a sleeve with pins. Everything runs in your browser.</div>
 
   <div class="badges">
@@ -69,7 +70,7 @@
   <div class="btns"><button class="sec" id="rnd">New random maze</button></div>
 
   <h2>Shape</h2>
-  <label class="row"><span>Outside shape<small>flange and sleeve</small></span><select id="shape"><option value="0">Round, fluted</option><option value="1">Round, smooth</option><option value="2">Hexagon</option><option value="3">Octagon</option><option value="4">Square</option><option value="5">Faceted (16 flats)</option></select></label>
+  <label class="row"><span>Outside shape<small>flange and sleeve</small></span><select id="shape"><option value="0">Round, fluted</option><option value="1">Round, smooth</option><option value="2">Hexagon</option><option value="3">Octagon</option><option value="4">Square</option><option value="5">Faceted (random 3D)</option></select></label>
   <label class="row"><span>Hollow polygon sleeve<small>sealed pockets in the corners</small></span><select id="hollow"><option value="1">Yes</option><option value="0">No (solid)</option></select></label>
   <label class="row"><span>Groove width<small>mm at groove floor</small></span><input type="number" id="grooveW" step="0.1" min="2.5"></label>
   <label class="row"><span>Groove depth</span><input type="number" id="depth" step="0.1" min="1"></label>
@@ -133,6 +134,7 @@ const DEFAULTS = {
 const mod = (a, n) => ((a % n) + n) % n;
 
 // derive every dimension from the parameters
+const P_SEED = D => (D.seed * 2654435761 + 12345) >>> 0;
 function derive(P) {
   const D = { ...P };
   D.REPEAT = P.pins;
@@ -267,7 +269,7 @@ function edgeChamfer(r, z, c, up) {
   return big.subtract(cone).translate(V(0, 0, z - c));
 }
 // outer profile for the flange/sleeve: apothem (flat-to-centre distance) = r, so the wall never gets thinner than for the round shape
-const SIDES = { 2: [6, 2.0], 3: [8, 1.5], 4: [4, 3.0], 5: [16, 0.3] };
+const SIDES = { 2: [6, 2.0], 3: [8, 1.5], 4: [4, 3.0] };
 function outerProfile(shape, r) {
   const [n, rc] = SIDES[shape];
   const R = r / Math.cos(Math.PI / n), pts = [];
@@ -285,7 +287,33 @@ function prism(cs, z0, h, c, chamferTop) {
   }
   return Manifold.hull([slab(small, z0), slab(cs, z0 + c)]).add(Manifold.extrude(cs, h - c).translate(V(0, 0, z0 + c)));
 }
-const isPoly = D => D.shape >= 2;
+const isPoly = D => D.shape >= 2 && D.shape <= 4;
+
+// Random 3D facets (gem-like): the body is the convex hull of randomly jittered points on the outside
+// (ring rows with random angle, height and radius), so the surface is made of many triangular facets
+// tilting in all directions - also at both end edges. Radius dips are limited by depthMax so the wall
+// stays thick enough; the end rings are pulled in slightly (like a chamfer). Deterministic per seed.
+function facetBody(rOut, h, depthMax, seed) {
+  const rnd = mulberry32(seed ^ 0x5bd1e995);
+  const EDGE = 1.2;                                   // height of the end chamfer band
+  const nInner = Math.max(0, Math.round((h - 2 * EDGE) / 9));
+  const zs = [0, EDGE];
+  for (let i = 1; i <= nInner; i++) zs.push(EDGE + (h - 2 * EDGE) * i / (nInner + 1));
+  zs.push(h - EDGE, h);
+  const n = Math.max(12, Math.round(2 * Math.PI * rOut / 9));
+  const pts = [];
+  zs.forEach((z, row) => {
+    const end = row === 0 || row === zs.length - 1;
+    const rowOff = rnd() * 2 * Math.PI;
+    for (let i = 0; i < n; i++) {
+      const th = rowOff + (i + (rnd() - 0.5) * 0.8) * 2 * Math.PI / n;
+      const zz = (row === 0 || row === zs.length - 1 || row === 1 || row === zs.length - 2) ? z : z + (rnd() - 0.5) * 4.0;
+      const r = end ? rOut - 0.5 - rnd() * 0.3 : rOut - rnd() * depthMax;
+      pts.push([r * Math.cos(th), r * Math.sin(th), zz]);
+    }
+  });
+  return Manifold.hull(pts);
+}
 
 function flutes(r, z0, z1, n, fr) {
   const cuts = [];
@@ -329,7 +357,9 @@ function detents(D, m) {
 function buildInner(D, m) {
   const { R_FLANGE, R_MAZE, R_CAV, INNER_H, R_BOT, Z0, PITCH_Z, COLS, ROWS, REPEAT, COL_ANG, HALF_ANG } = D;
   const poly = isPoly(D);
-  let body = (poly ? prism(outerProfile(D.shape, R_FLANGE), 0, FLANGE_H, D.bedChamfer, false) : cyl(R_FLANGE, FLANGE_H))
+  const flange = poly ? prism(outerProfile(D.shape, R_FLANGE), 0, FLANGE_H, D.bedChamfer, false)
+    : D.shape === 5 ? facetBody(R_FLANGE, FLANGE_H, 1.0, P_SEED(D)) : cyl(R_FLANGE, FLANGE_H);
+  let body = flange
     .add(cyl(R_MAZE, INNER_H - FLANGE_H, FLANGE_H));
   body = body.subtract(cyl(R_CAV, INNER_H, FLOOR));
   body = body.subtract(Manifold.cylinder(1.0, R_CAV, R_CAV + 1.0, SEG).translate(V(0, 0, INNER_H - 1.0)));
@@ -368,7 +398,9 @@ function buildInner(D, m) {
 function buildSleeve(D, m) {
   const { R_SLV_OUT, R_SLV_IN, SLV_LEN, TOP, R_BOT, REPEAT } = D;
   const poly = isPoly(D);
-  let body = (poly ? prism(outerProfile(D.shape, R_SLV_OUT), 0, SLV_LEN + TOP, D.bedChamfer, true) : cyl(R_SLV_OUT, SLV_LEN + TOP)).subtract(cyl(R_SLV_IN, SLV_LEN, -0.01));
+  const outer = poly ? prism(outerProfile(D.shape, R_SLV_OUT), 0, SLV_LEN + TOP, D.bedChamfer, true)
+    : D.shape === 5 ? facetBody(R_SLV_OUT, SLV_LEN + TOP, Math.min(1.3, D.wall - 1.1), P_SEED(D)) : cyl(R_SLV_OUT, SLV_LEN + TOP);
+  let body = outer.subtract(cyl(R_SLV_IN, SLV_LEN, -0.01));
   body = body.subtract(Manifold.cylinder(0.8, R_SLV_IN + 0.8, R_SLV_IN, SEG).translate(V(0, 0, -0.01)));
   if (poly && D.hollow) {
     // sealed pockets between a round bore wall (pins stay embedded in it) and a 1.2 mm polygon skin.
@@ -599,7 +631,7 @@ function updateMaze() {
 function summary(est) {
   const { D, maze } = cur;
   const rows = [
-    ['Closed size', `${D.shape >= 2 ? ['', '', 'hexagon', 'octagon', 'square', 'faceted'][D.shape] + ' ' + (2 * D.R_FLANGE).toFixed(1) + ' mm across flats' : 'Ø' + (2 * D.R_FLANGE).toFixed(1)} × ${(D.INNER_H + D.gapTop + D.TOP).toFixed(1)} mm`],
+    ['Closed size', `${isPoly(D) ? ['', '', 'hexagon', 'octagon', 'square'][D.shape] + ' ' + (2 * D.R_FLANGE).toFixed(1) + ' mm across flats' : 'Ø' + (2 * D.R_FLANGE).toFixed(1)} × ${(D.INNER_H + D.gapTop + D.TOP).toFixed(1)} mm`],
     ['Cavity', `Ø${(2 * D.R_CAV).toFixed(1)} × ${D.innerH.toFixed(1)} mm`],
     ['Maze', `${D.ROWS} rows × ${D.COLS} columns × ${D.REPEAT} pin${D.REPEAT > 1 ? 's' : ''}, row pitch ${D.PITCH_Z.toFixed(2)} mm`],
     ['Solution', `${maze.length} moves (seed ${maze.seed})`],

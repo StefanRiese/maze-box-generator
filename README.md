@@ -1,3 +1,5 @@
+<p align="center"><img src="icon.png" alt="Maze Box Generator icon" width="96"></p>
+
 # Maze Box Generator
 
 [![Release](https://img.shields.io/github/v/release/StefanRiese/maze-box-generator?include_prereleases)](https://github.com/StefanRiese/maze-box-generator/releases)

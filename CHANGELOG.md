@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [Unreleased]
+
+### Added
+- App icon (`icon.svg`, `icon.png`) shown in the README, the page header and as the browser tab icon.
+
+### Changed
+- "Faceted" outside shape is now random and three-dimensional: the flange and sleeve are convex hulls of jittered points, giving triangular facets that tilt in all directions over the whole outside, including the end edges (deterministic per seed).
+
 ## [0.1.0] - 2026-12-07
 
 First release: a two-part, 3D-printable cylindrical maze box (a container for a rolled-up voucher), designed for a Prusa MK3S.

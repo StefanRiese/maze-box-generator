@@ -399,7 +399,11 @@ function buildInner(D, m) {
     }
     const [ec, er] = m.entry;
     cuts.push(sector(rr0, rr1, z(er) - hw, INNER_H + 1, ang(ec) - HALF_ANG, ang(ec) + HALF_ANG));
-    cuts.push(sector(rr0, rr1, INNER_H - 1.5, INNER_H + 1, ang(ec) - HALF_ANG - 3, ang(ec) + HALF_ANG + 3));
+    // funnel at the opening: the channel sides slope outwards at 45deg towards the rim so the pins find the entrance
+    const F = 2.0, wid = (F + 1) * 180 / Math.PI / rr0;      // extra half-angle at the top (45deg => widening = height)
+    cuts.push(Manifold.hull([
+      sector(rr0, rr1, INNER_H - F, INNER_H - F + 0.01, ang(ec) - HALF_ANG, ang(ec) + HALF_ANG),
+      sector(rr0, rr1, INNER_H + 1, INNER_H + 1.01, ang(ec) - HALF_ANG - wid, ang(ec) + HALF_ANG + wid)]));
   }
   body = body.subtract(Manifold.union(cuts));
   const det = detents(D, m);

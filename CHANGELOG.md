@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [Unreleased]
+
+### Changed
+- The entrance opening at the top rim is now a 45° funnel (its sides slope outwards towards the rim) instead of a stepped flare, so the pins are guided in and it prints without support.
+
 ## [0.3.0] - 2026-12-07
 
 ### Changed

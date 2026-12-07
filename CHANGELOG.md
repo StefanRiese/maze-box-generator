@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-07
 
 ### Added
 - App icon (`icon.svg`, `icon.png`) shown in the README, the page header and as the browser tab icon.

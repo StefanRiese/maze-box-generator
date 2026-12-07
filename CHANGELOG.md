@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The unrolled maze and the solution are shown side by side at about half the size (PNG downloads keep full resolution).
+
 ### Added
 - Dark mode for the web page: follows the system setting by default, with a toggle button that remembers the choice. The 3D view follows the theme; the unrolled maze images and PNG exports stay light.
 

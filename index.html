@@ -73,7 +73,7 @@
   <label class="row"><span>Outside shape<small>flange and sleeve</small></span><select id="shape"><option value="0">Round, fluted</option><option value="1">Round, smooth</option><option value="2">Hexagon</option><option value="3">Octagon</option><option value="4">Square</option><option value="5">Faceted (random 3D)</option></select></label>
   <label class="row"><span>Hollow polygon sleeve<small>sealed pockets in the corners</small></span><select id="hollow"><option value="1">Yes</option><option value="0">No (solid)</option></select></label>
   <label class="row"><span>Groove width<small>mm at groove floor</small></span><input type="number" id="grooveW" step="0.1" min="2.5"></label>
-  <label class="row"><span>Groove ceiling angle<small>45–75°, from horizontal; steeper = fewer rows</small></span><input type="number" id="ceilAngle" step="5" min="45" max="75"></label>
+  <label class="row"><span>Groove ceiling angle<small>0–75°, from horizontal; 0 = flat ceiling, steeper = fewer rows</small></span><input type="number" id="ceilAngle" step="5" min="0" max="75"></label>
   <label class="row"><span>Groove depth</span><input type="number" id="depth" step="0.1" min="1"></label>
   <label class="row"><span>Sleeve wall</span><input type="number" id="wall" step="0.1" min="1.2"></label>
   <label class="row"><span>Detent strength<small>click interference, 0 = off</small></span><input type="number" id="detent" step="0.05" min="0" max="0.6"></label>
@@ -130,7 +130,7 @@ const DET_BASE = 2.4, DET_TOP = 0.6;
 
 const DEFAULTS = {
   innerDia: 36.4, innerH: 86.2, seed: 1, level: 3, hbias: 3, pins: 2,
-  shape: 0, hollow: 1, ceilAngle: 60, grooveW: 4.0, depth: 2.0, wall: 2.4, detent: 0.3, bedChamfer: 0.6,
+  shape: 0, hollow: 1, ceilAngle: 45, grooveW: 4.0, depth: 2.0, wall: 2.4, detent: 0.3, bedChamfer: 0.6,
   clear: 0.4, pinFloor: 0.5, pinW: 3.5, gapAx: 0.6, gapTop: 0.6,
 };
 
@@ -149,7 +149,7 @@ function derive(P) {
   D.R_FLANGE = D.R_SLV_OUT;
   D.INNER_H = FLOOR + P.innerH;
   D.Z0 = FLANGE_H + P.gapAx + NUB_H;
-  D.TAN = Math.tan(P.ceilAngle * Math.PI / 180);   // groove ceiling slope (>= 45deg prints without support)
+  D.TAN = Math.tan(P.ceilAngle * Math.PI / 180);   // groove ceiling slope (>= 45deg prints without support, 0 = flat)
   D.RISE = P.depth * D.TAN;                         // how far the ceiling climbs between floor and surface
   const zTopMax = D.INNER_H - P.grooveW / 2 - D.RISE - 1.6;
   const minPitch = P.grooveW + D.RISE + 2.0;        // groove + sloped ceiling + 2 mm wall
@@ -164,6 +164,7 @@ function derive(P) {
   D.PIN_EFF_W = P.pinW - 2 * NUB_ROUND * (Math.SQRT2 - 1);
   D.SIDE_PLAY = (P.grooveW - D.PIN_EFF_W) / 2;
   D.warnings = [];
+  if (P.ceilAngle < 45) D.warnings.push('Groove ceiling below 45° is an overhang: print with supports or expect sagging.');
   if (D.ROWS < 3) D.warnings.push('Very few maze rows – make the inner space taller.');
   if (D.SIDE_PLAY < 0.2) D.warnings.push('Pin is too wide for the groove (side play < 0.2 mm).');
   if (D.SIDE_PLAY > 1.2) D.warnings.push('Pin is much narrower than the groove (sloppy fit).');
@@ -502,7 +503,7 @@ function readParams() {
   P.pins = Math.min(3, Math.max(1, Math.round(P.pins)));
   P.seed = Math.max(0, Math.round(P.seed));
   P.hollow = P.hollow ? 1 : 0;
-  P.ceilAngle = Math.min(75, Math.max(45, P.ceilAngle));
+  P.ceilAngle = Math.min(75, Math.max(0, P.ceilAngle));
   P.level = Math.min(5, Math.max(1, Math.round(P.level)));
   P.shape = Math.min(5, Math.max(0, Math.round(P.shape)));
   return P;

@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.6.5] - 2026-12-09
+
+### Changed
+- Sleeve pins print without a ledge: the sleeve prints upside down, so the side of each pin that faces the bed used to start as a flat overhang straight out of the bore wall. That side now slopes at 45° from the wall to the pin, or at the groove ceiling's angle if that is flatter. The slope runs parallel to the groove ceiling, so the upward play stays about 1.3 mm.
+- The pin corners are back to the 0.6.1 shape (all four rounded); the corner changes in 0.6.2–0.6.4 aimed at the wrong edge.
+
 ## [0.6.4] - 2026-12-09
 
 ### Changed

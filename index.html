@@ -126,7 +126,6 @@ function setWasm(w) { Manifold = w.Manifold; CrossSection = w.CrossSection; }
 const SEG = 180;               // circular resolution
 const FLANGE_H = 6.0, FLOOR = 2.0, INNER_WALL = 1.8, NUB_H = 4.0;
 const NUB_ROUND = 0.6, NUB_TIP = 0.5;
-const NUB_CHAMFER = 0.5;   // width of the flat chamfer on the bed-facing pin corner (upper corner in use)
 const DET_BASE = 2.4, DET_TOP = 0.6, DET_GAP = 0.15, DET_GAP_V = 0.1;   // bump shape; gap pin/bump at rest (+ extra for the revolved bumps above/below, measured)
 
 const DEFAULTS = {
@@ -164,8 +163,6 @@ function derive(P) {
   // pin: diamond with rounded corners loses (sqrt2-1)*round of its tip extent on each side
   D.PIN_EFF_W = P.pinW - 2 * NUB_ROUND * (Math.SQRT2 - 1);
   D.SIDE_PLAY = (P.grooveW - D.PIN_EFF_W) / 2;
-  // upper corner has a flat chamfer instead of the rounding (see buildSleeve): how far the pin reaches above its centre
-  D.PIN_UP = P.pinW / 2 - NUB_CHAMFER / 2;
   D.warnings = [];
   if (P.ceilAngle < 45) D.warnings.push('Groove ceiling below 45° is an overhang: print with supports or expect sagging.');
   if (D.ROWS < 3) D.warnings.push('Very few maze rows – make the inner space taller.');
@@ -369,7 +366,6 @@ function detents(D, m) {
   // bumps sit right next to the pin's rest position (centre distance where pin and bump just touch + DET_GAP),
   // so the closed box cannot rattle, but never further out than halfway to the next cell
   const dist = D.PIN_EFF_W / 2 + DET_GAP;
-  const distUp = D.PIN_UP + DET_GAP;        // the pin's upper corner is chamfered, not rounded (see buildSleeve)
   const parts = [];
   for (const e of m.edges) {
     let other = null;
@@ -385,7 +381,7 @@ function detents(D, m) {
         const prof = new CrossSection([[[R_BOT - 0.4, -b], [R_BOT + h, -t], [R_BOT + h, t], [R_BOT - 0.4, b]]]);
         parts.push(Manifold.extrude(prof, 2 * hw).translate(V(0, 0, Z0 + gr * PITCH_Z - hw)).rotate(V(0, 0, a)));
       } else {
-        const zc = Z0 + gr * PITCH_Z + Math.sign(orow - gr) * Math.min(0.5 * PITCH_Z, (orow > gr ? distUp : dist) + DET_GAP_V);
+        const zc = Z0 + gr * PITCH_Z + Math.sign(orow - gr) * Math.min(0.5 * PITCH_Z, dist + DET_GAP_V);
         const prof = new CrossSection([[[R_BOT - 0.4, zc - b], [R_BOT + h, zc - t], [R_BOT + h, zc + t], [R_BOT - 0.4, zc + b]]]);
         const ha = HALF_ANG + 1.0;
         parts.push(Manifold.revolve(prof, 12, 2 * ha).rotate(V(0, 0, off + gc * COL_ANG - ha)));
@@ -465,21 +461,23 @@ function buildSleeve(D, m) {
   }
   const d = D.pinW / 2;
   const diamond = new CrossSection([[[0, -d], [d, 0], [0, d], [-d, 0]]]);
-  // rounded diamond, except the upper corner (diamond +x becomes +z): the sleeve prints upside down, so that corner
-  // points at the bed; instead of the rounding it gets a small flat chamfer (NUB_CHAMFER wide, top at PIN_UP)
-  const sc = Math.min(2 * NUB_ROUND, d);   // corner triangle, lies inside the diamond and covers the rounding
-  const corner = new CrossSection([[[d - sc, -sc], [d, 0], [d - sc, sc]]]);
-  const cut = new CrossSection([[[D.PIN_UP, -d], [d + 1, -d], [d + 1, d], [D.PIN_UP, d]]]);
-  const rounded = diamond.offset(-NUB_ROUND, 'Round', 2.0, 48).offset(NUB_ROUND, 'Round', 2.0, 48).add(corner).subtract(cut);
+  const rounded = diamond.offset(-NUB_ROUND, 'Round', 2.0, 48).offset(NUB_ROUND, 'Round', 2.0, 48);
   const tip = rounded.offset(-NUB_TIP, 'Round', 2.0, 48);
   const rTip = R_BOT + D.pinFloor;
   const length = R_SLV_IN + 1.0 - rTip;
   const entryAng0 = m.goal[0] * D.COL_ANG;        // pins start at the goal when closed
+  // root support: the sleeve prints upside down, so the pin's upper side (in use) faces the bed and would start as a
+  // flat ledge out of the bore wall. A copy of the pin's root section, raised by `lift`, turns that side into a slope
+  // from the wall to the pin body: 45deg, or the groove ceiling's slope if that is flatter, so the upward play stays.
+  const run = length - 1.0 - NUB_TIP;                // from where the full pin section starts to the bore wall
+  const lift = run * Math.min(1, D.TAN);
   const pins = [];
   for (let k = 0; k < REPEAT; k++) {
     const bodyP = Manifold.extrude(rounded, length - NUB_TIP).translate(V(0, 0, NUB_TIP));
     const tipP = Manifold.extrude(tip, 0.01);
-    let p = Manifold.hull([bodyP, tipP]);
+    const parts = [bodyP, tipP];
+    if (lift > 0.01) parts.push(Manifold.extrude(rounded, 1.0).translate(V(lift, 0, length - 1.0)));
+    let p = Manifold.hull(parts);
     p = p.rotate(V(0, -90, 0)).mirror(V(1, 0, 0));
     p = p.translate(V(rTip, 0, NUB_H)).rotate(V(0, 0, entryAng0 + k * 360 / REPEAT));
     pins.push(p);
@@ -610,8 +608,8 @@ function drawMaze(canvas, D, m, solution) {
     ctx.strokeStyle = '#b3202a'; ctx.lineWidth = 3.5;
     if (D.detent > 0) for (const n of m.adj.get(key(gc, gr))) {
       const dc = mod(n[0] - gc + COLS / 2, COLS) - COLS / 2, dr = n[1] - gr;
-      const dd = D.PIN_EFF_W / 2 + DET_GAP, ddUp = D.PIN_UP + DET_GAP;   // same positions as in detents()
-      const xm = X(k, gc) + Math.sign(dc) * Math.min(0.5 * px, dd), zm = Z(gr) + Math.sign(dr) * Math.min(0.5 * PITCH_Z, (dr > 0 ? ddUp : dd) + DET_GAP_V);
+      const dd = D.PIN_EFF_W / 2 + DET_GAP;   // same position as in detents()
+      const xm = X(k, gc) + Math.sign(dc) * Math.min(0.5 * px, dd), zm = Z(gr) + Math.sign(dr) * Math.min(0.5 * PITCH_Z, dd + DET_GAP_V);
       ctx.beginPath();
       if (dr === 0) { ctx.moveTo(sx(xm), sy(zm - w / 2)); ctx.lineTo(sx(xm), sy(zm + w / 2)); }
       else { ctx.moveTo(sx(xm - w / 2), sy(zm)); ctx.lineTo(sx(xm + w / 2), sy(zm)); }

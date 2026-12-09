@@ -11,13 +11,12 @@
 A two-part, 3D-printable cylindrical maze box (container for a rolled-up voucher): a cup with a maze cut into its wall and a sleeve with pins that ride in the maze. Designed for a Prusa MK3S.
 
 - **Web generator:** [stefanriese.github.io/maze-box-generator](https://stefanriese.github.io/maze-box-generator/) – adjust parameters, preview in 3D, download STLs and maze PNGs. Everything runs in the browser.
-- **Python generator:** `pip install manifold3d trimesh numpy matplotlib`, then `python mazebox.py`, `python sim.py`, `python draw.py`.
 
 ## Changelog
 
 Full history: [CHANGELOG.md](CHANGELOG.md) (also shown on the web page).
 
-**0.5.1 – 2026-12-09** – latest release (fixes small blobs on the groove ceilings after slicing); see the changelog for what changed since the first release.
+**0.5.2 – 2026-12-09** – latest release (removes the old Python generator; 0.5.1 fixed small blobs on the groove ceilings after slicing); see the changelog for what changed since the first release.
 
 **0.1.0 – 2026-12-07** – first release: Python and browser generators, 1–3 pins, all tolerances adjustable, seeded mazes with difficulty, 3D preview, STL/PNG export, six outside shapes with hollowed polygon sleeves.
 

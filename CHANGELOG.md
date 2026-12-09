@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.5.2] - 2026-12-09
+
+### Removed
+- The original Python generator (`mazebox.py`, `sim.py`, `draw.py`) and its example STL/PNG files. The web generator replaces it completely; the files remain in the git history.
+
 ## [0.5.1] - 2026-12-09
 
 ### Fixed

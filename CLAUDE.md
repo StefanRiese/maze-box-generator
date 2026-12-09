@@ -8,11 +8,8 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
 - `index.html` – **the web generator** (current main product, single static file, no build step).
   Contains a `CORE BEGIN … CORE END` block of pure logic (parameters, maze, geometry, STL writer)
   followed by the UI. Node tests extract that block, so keep it free of DOM/three.js code.
-- `mazebox.py`, `sim.py`, `draw.py` – the original Python generator (reference design only, **not**
-  kept in sync with the web generator: fixed 10×10 maze, 2 pins, 45° ceilings, round fluted shape).
-  `mazebox.py` writes `Maze Box - Inner.stl` / `Maze Box - Sleeve.stl` (sleeve flipped for printing),
-  `sim.py` checks collisions along the solution, `draw.py` renders the unrolled maze PNGs.
-  Install: `pip install manifold3d trimesh numpy matplotlib`.
+- The original Python generator (`mazebox.py`, `sim.py`, `draw.py`) was removed in 0.5.2; it is
+  still in the git history (up to tag v0.5.1).
 - `icon.svg` / `icon.png` – app icon (README, page header, favicon).
 - `CHANGELOG.md` – Keep a Changelog format, semver. Latest release: see the file (0.x, pre-releases).
 - `README.md` – badges, links, short changelog summary.
@@ -23,7 +20,7 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
   Every user-visible change gets a line under `## [Unreleased]`.
 - Verify geometry in Node (`npm i manifold-3d@3.5.5`): meshes must be `NoError`/manifold, zero overlap
   in the closed position, and the sleeve moved along the solution may only collide with the detent bump.
-  With default parameters the web sleeve STL is byte-identical to the Python one (204 684 bytes).
+  With default parameters the sleeve STL is 204 684 bytes.
 - UI changes are checked with headless Chromium (Playwright, `--use-gl=swiftshader`) against a local
   `python3 -m http.server`.
 

@@ -543,7 +543,7 @@ function loadHash() {
 }
 function saveHash(P) { history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(P).map(([k, v]) => [k, String(v)]))); }
 
-// ---------- 2D drawing (port of draw.py) ----------
+// ---------- 2D drawing (unrolled maze + solution) ----------
 const SC = 8; // px per mm
 function drawMaze(canvas, D, m, solution) {
   const { R_MAZE, INNER_H, Z0, PITCH_Z, COLS, ROWS, REPEAT } = D;

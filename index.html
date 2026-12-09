@@ -126,6 +126,7 @@ function setWasm(w) { Manifold = w.Manifold; CrossSection = w.CrossSection; }
 const SEG = 180;               // circular resolution
 const FLANGE_H = 6.0, FLOOR = 2.0, INNER_WALL = 1.8, NUB_H = 4.0;
 const NUB_ROUND = 0.6, NUB_TIP = 0.5;
+const NUB_POINT = 60, NUB_RAISE = 0.6;   // bed-facing pin point (upper corner in use): flank angle from horizontal, extra height
 const DET_BASE = 2.4, DET_TOP = 0.6, DET_GAP = 0.15, DET_GAP_V = 0.1;   // bump shape; gap pin/bump at rest (+ extra for the revolved bumps above/below, measured)
 
 const DEFAULTS = {
@@ -163,6 +164,8 @@ function derive(P) {
   // pin: diamond with rounded corners loses (sqrt2-1)*round of its tip extent on each side
   D.PIN_EFF_W = P.pinW - 2 * NUB_ROUND * (Math.SQRT2 - 1);
   D.SIDE_PLAY = (P.grooveW - D.PIN_EFF_W) / 2;
+  // upper corner is a steeper point (see buildSleeve): how far the pin reaches above its centre
+  D.PIN_UP = Math.min(P.pinW / 2 + NUB_RAISE, P.pinW / 2 * Math.tan(NUB_POINT * Math.PI / 180));
   D.warnings = [];
   if (P.ceilAngle < 45) D.warnings.push('Groove ceiling below 45° is an overhang: print with supports or expect sagging.');
   if (D.ROWS < 3) D.warnings.push('Very few maze rows – make the inner space taller.');
@@ -366,7 +369,7 @@ function detents(D, m) {
   // bumps sit right next to the pin's rest position (centre distance where pin and bump just touch + DET_GAP),
   // so the closed box cannot rattle, but never further out than halfway to the next cell
   const dist = D.PIN_EFF_W / 2 + DET_GAP;
-  const distUp = D.pinW / 2 + DET_GAP;      // the pin's upper corner is sharp (see buildSleeve)
+  const distUp = D.PIN_UP + DET_GAP;        // the pin's upper corner is a taller point (see buildSleeve)
   const parts = [];
   for (const e of m.edges) {
     let other = null;
@@ -462,11 +465,13 @@ function buildSleeve(D, m) {
   }
   const d = D.pinW / 2;
   const diamond = new CrossSection([[[0, -d], [d, 0], [0, d], [-d, 0]]]);
-  // all corners rounded except the upper one (diamond +x becomes +z): the sleeve prints upside down, so that corner
-  // points at the bed and the pin builds up from a sharp edge with 45deg flanks instead of a flat-bottomed arc
-  const sc = Math.min(2 * NUB_ROUND, d);   // corner triangle, lies inside the diamond and covers the rounding
-  const sharp = new CrossSection([[[d - sc, -sc], [d, 0], [d - sc, sc]]]);
-  const rounded = diamond.offset(-NUB_ROUND, 'Round', 2.0, 48).offset(NUB_ROUND, 'Round', 2.0, 48).add(sharp);
+  // rounded diamond, except the upper corner (diamond +x becomes +z): the sleeve prints upside down, so that corner
+  // points at the bed. It becomes a teardrop-like point whose last part has steeper flanks (NUB_POINT from
+  // horizontal) and reaches up to PIN_UP; below where the steep flanks meet the diamond, the 45deg flanks stay.
+  const tp = Math.tan(NUB_POINT * Math.PI / 180), h = D.PIN_UP;
+  const x1 = Math.max(0, (tp * d - h) / (tp - 1)), y1 = d - x1;   // steep flank meets the diamond edge
+  const point = new CrossSection([[[-d / 2, 0], [x1, -y1], [h, 0], [x1, y1]]]);
+  const rounded = diamond.offset(-NUB_ROUND, 'Round', 2.0, 48).offset(NUB_ROUND, 'Round', 2.0, 48).add(point);
   const tip = rounded.offset(-NUB_TIP, 'Round', 2.0, 48);
   const rTip = R_BOT + D.pinFloor;
   const length = R_SLV_IN + 1.0 - rTip;
@@ -606,7 +611,7 @@ function drawMaze(canvas, D, m, solution) {
     ctx.strokeStyle = '#b3202a'; ctx.lineWidth = 3.5;
     if (D.detent > 0) for (const n of m.adj.get(key(gc, gr))) {
       const dc = mod(n[0] - gc + COLS / 2, COLS) - COLS / 2, dr = n[1] - gr;
-      const dd = D.PIN_EFF_W / 2 + DET_GAP, ddUp = D.pinW / 2 + DET_GAP;   // same positions as in detents()
+      const dd = D.PIN_EFF_W / 2 + DET_GAP, ddUp = D.PIN_UP + DET_GAP;   // same positions as in detents()
       const xm = X(k, gc) + Math.sign(dc) * Math.min(0.5 * px, dd), zm = Z(gr) + Math.sign(dr) * Math.min(0.5 * PITCH_Z, (dr > 0 ? ddUp : dd) + DET_GAP_V);
       ctx.beginPath();
       if (dr === 0) { ctx.moveTo(sx(xm), sy(zm - w / 2)); ctx.lineTo(sx(xm), sy(zm + w / 2)); }

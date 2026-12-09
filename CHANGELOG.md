@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.6.3] - 2026-12-09
+
+### Changed
+- The bed-facing pin corner (the upper corner in use; the sleeve prints upside down) is now a steeper, teardrop-like point: its last part has 60° flanks instead of a 90° edge with 45° flanks, so it overhangs less. The pin reaches 0.6 mm higher above its centre (2.55 mm instead of 1.95 mm). Upward play in a groove is now about 0.45 mm instead of 1.05 mm. The click-lock bump above the pin moved up by the same amount.
+
 ## [0.6.2] - 2026-12-09
 
 ### Changed

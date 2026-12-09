@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.5.1] - 2026-12-09
+
+### Fixed
+- Small bumps in an even pattern on top of the grooves after slicing: each maze cell was cut 0.03 mm higher and deeper (and 0.1° wider) than the passages, leaving a tiny step at every cell that some layer heights turned into blobs. Cells and passages now share the same groove surfaces.
+
 ## [0.5.0] - 2026-12-07
 
 ### Changed

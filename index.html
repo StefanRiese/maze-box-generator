@@ -411,7 +411,7 @@ function buildInner(D, m) {
     const ang = c => off + c * COL_ANG;
     for (let c = 0; c < COLS; c++)
       for (let r = 0; r < ROWS; r++)
-        cuts.push(sector(rr0 - 0.03, rr1, z(r) - hw - 0.03, z(r) + hw + 0.03, ang(c) - HALF_ANG - 0.1, ang(c) + HALF_ANG + 0.1, true));
+        cuts.push(sector(rr0, rr1, z(r) - hw, z(r) + hw, ang(c) - HALF_ANG, ang(c) + HALF_ANG, true));
     for (const [[c1, r1], [c2, r2]] of m.edges) {
       if (r1 === r2) {
         const a0 = mod(c2 - c1, COLS) === 1 ? ang(c1) : ang(c2);

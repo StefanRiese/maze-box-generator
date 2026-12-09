@@ -17,7 +17,7 @@ A two-part, 3D-printable cylindrical maze box (container for a rolled-up voucher
 
 Full history: [CHANGELOG.md](CHANGELOG.md) (also shown on the web page).
 
-**0.5.0 – 2026-12-07** – latest release; see the changelog for what changed since the first release.
+**0.5.1 – 2026-12-09** – latest release (fixes small blobs on the groove ceilings after slicing); see the changelog for what changed since the first release.
 
 **0.1.0 – 2026-12-07** – first release: Python and browser generators, 1–3 pins, all tolerances adjustable, seeded mazes with difficulty, 3D preview, STL/PNG export, six outside shapes with hollowed polygon sleeves.
 

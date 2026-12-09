@@ -644,6 +644,9 @@ const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const matInner = new THREE.MeshStandardMaterial({ color: 0xd9c9a0, roughness: .7, flatShading: true, side: THREE.DoubleSide });
 const matSleeve = new THREE.MeshStandardMaterial({ color: 0x3d7a59, roughness: .6, flatShading: true, side: THREE.DoubleSide });
 let meshInner = null, meshSleeve = null;
+// both parts sit in a group turned so that the first pin lies in the cut-away plane (y = 0):
+// the section then goes through the pin and shows its clearance in the groove
+const model = new THREE.Group(); scene.add(model);
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
@@ -706,10 +709,11 @@ async function generate() {
     const inner = buildInner(D, maze), sleeve = buildSleeve(D, maze);
     const closedZ = FLANGE_H + D.gapAx;
     cur.inner = inner; cur.sleeve = sleeve; cur.closedZ = closedZ;
-    for (const mm of [meshInner, meshSleeve]) if (mm) { scene.remove(mm); mm.geometry.dispose(); }
+    for (const mm of [meshInner, meshSleeve]) if (mm) { model.remove(mm); mm.geometry.dispose(); }
     meshInner = new THREE.Mesh(toGeometry(inner), matInner);
     meshSleeve = new THREE.Mesh(toGeometry(sleeve), matSleeve);
-    scene.add(meshInner, meshSleeve);
+    model.add(meshInner, meshSleeve);
+    model.rotation.z = -maze.goal[0] * D.COL_ANG * Math.PI / 180;   // pins rest at the goal column
     const first = !cur.framed; cur.framed = true;
     applyView(first);
     const overlap = inner.intersect(sleeve.translate(V(0, 0, closedZ))).volume();

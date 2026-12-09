@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.6.1] - 2026-12-09
+
+### Changed
+- The cut-away preview now cuts through the middle of a sleeve pin (the preview turns the box so the pin lies in the cut), so the pin's clearance in the groove is visible.
+
 ## [0.6.0] - 2026-12-09
 
 ### Changed

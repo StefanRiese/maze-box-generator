@@ -23,7 +23,7 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
 - Verify geometry with `npm run check` after every geometry change: meshes must be `NoError`/manifold,
   zero overlap in the closed position, and the sleeve moved along the solution (and off the top) may only
   touch the detent bump on the last move into the goal. With default parameters the sleeve STL is
-  197 084 bytes (the check fails if that changes; update `STL_REF` when the change is intended).
+  199 284 bytes (the check fails if that changes; update `STL_REF` when the change is intended).
 - UI changes are checked with headless Chromium (Playwright, `--use-gl=swiftshader`) against a local
   `python3 -m http.server`.
 
@@ -39,7 +39,7 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
   every open direction, placed right next to the pin at rest (gap ~0.15 mm, `DET_GAP`/`DET_GAP_V`) so the
   closed box does not rattle; never further than halfway to the next cell.
 - Sleeve: closed top, 2.4 mm wall, pins with diamond profile (45° flanks), 0.6 mm rounded corners except the upper one:
-  it points at the bed in print and is a teardrop-like point (60° flanks, 0.6 mm taller, `NUB_POINT`/`NUB_RAISE`, `D.PIN_UP`),
+  it points at the bed in print and gets a 0.5 mm wide flat chamfer instead (`NUB_CHAMFER`, `D.PIN_UP`; no teardrop),
   0.5 mm 45° chamfered tip; 0.8 mm lead-in at the rim. Sleeve is printed flipped (top on the bed).
 - Outside shapes (flange and sleeve): round fluted (default), round smooth, hexagon, octagon, square
   (rounded corners, apothem = round radius), faceted (random 3D facets: convex hull of jittered

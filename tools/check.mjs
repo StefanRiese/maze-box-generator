@@ -21,7 +21,7 @@ const core = new Function('wasm', m0[1] + `
   setWasm(wasm);
   return { DEFAULTS, derive, bestMaze, buildInner, buildSleeve, solve, sleeveForPrint, meshToSTL, FLANGE_H };`)(wasm);
 
-const STL_REF = 197084;              // default sleeve STL size in bytes
+const STL_REF = 199284;              // default sleeve STL size in bytes
 const EPS = 1e-4;                    // mm^3 counted as contact
 const DETENT_MAX = 3.0;              // mm^3 allowed for the click-lock bump (per move into the goal)
 

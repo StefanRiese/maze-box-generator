@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.6.4] - 2026-12-09
+
+### Changed
+- Bed-facing pin corner reworked again: the teardrop-like point from 0.6.3 is gone. The pin is the normal diamond again, and only the corner that points at the bed when the sleeve is printed upside down (the upper corner in use) gets a small flat chamfer (0.5 mm wide) instead of the rounding. The pin is back to its 0.6.1 height, so the upward play in a groove is about 1.3 mm again and the click-lock bump above the pin is back at its 0.6.1 position.
+
 ## [0.6.3] - 2026-12-09
 
 ### Changed

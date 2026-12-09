@@ -1,0 +1,13 @@
+{
+  "name": "maze-box-generator",
+  "private": true,
+  "type": "module",
+  "description": "Geometry checks for the maze box web generator (index.html)",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "check:quick": "node tools/check.mjs --quick"
+  },
+  "devDependencies": {
+    "manifold-3d": "3.5.5"
+  }
+}

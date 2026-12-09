@@ -10,6 +10,8 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
   followed by the UI. Node tests extract that block, so keep it free of DOM/three.js code.
 - The original Python generator (`mazebox.py`, `sim.py`, `draw.py`) was removed in 0.5.2; it is
   still in the git history (up to tag v0.5.1).
+- `tools/check.mjs` – Node geometry check (`npm install`, then `npm run check`, ~1.5 min; `npm run check:quick`
+  for the defaults only). Loads the CORE block from `index.html` and tests 13 parameter variants.
 - `icon.svg` / `icon.png` – app icon (README, page header, favicon).
 - `CHANGELOG.md` – Keep a Changelog format, semver. Latest release: see the file (0.x, pre-releases).
 - `README.md` – badges, links, short changelog summary.
@@ -18,9 +20,10 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
 - Releases: rename `[Unreleased]` in `CHANGELOG.md` to `[x.y.z] - date`, commit, push, annotated tag
   `vx.y.z`, `gh release create` with that changelog section as notes (marked `--prerelease` while 0.x).
   Every user-visible change gets a line under `## [Unreleased]`.
-- Verify geometry in Node (`npm i manifold-3d@3.5.5`): meshes must be `NoError`/manifold, zero overlap
-  in the closed position, and the sleeve moved along the solution may only collide with the detent bump.
-  With default parameters the sleeve STL is 204 684 bytes.
+- Verify geometry with `npm run check` after every geometry change: meshes must be `NoError`/manifold,
+  zero overlap in the closed position, and the sleeve moved along the solution (and off the top) may only
+  touch the detent bump on the last move into the goal. With default parameters the sleeve STL is
+  205 484 bytes (the check fails if that changes; update `STL_REF` when the change is intended).
 - UI changes are checked with headless Chromium (Playwright, `--use-gl=swiftshader`) against a local
   `python3 -m http.server`.
 
@@ -32,7 +35,9 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
   columns from circumference (≈ groove width + 2.2 mm per column). Default box: 10 rows × 10 columns
   per repeat, 2 pins 180° apart (1–3 pins supported).
 - Entrance opening at the top rim is a 45° funnel (2 mm tall) so the pins find it.
-- Click-lock: ramp bumps (default 0.3 mm interference, 0 = off) in the groove floor next to the goal.
+- Click-lock: ramp bumps (default 0.3 mm interference, 0 = off) in the groove floor around the goal, in
+  every open direction, placed right next to the pin at rest (gap ~0.15 mm, `DET_GAP`/`DET_GAP_V`) so the
+  closed box does not rattle; never further than halfway to the next cell.
 - Sleeve: closed top, 2.4 mm wall, pins with diamond profile (45° flanks), 0.6 mm rounded corners,
   0.5 mm 45° chamfered tip; 0.8 mm lead-in at the rim. Sleeve is printed flipped (top on the bed).
 - Outside shapes (flange and sleeve): round fluted (default), round smooth, hexagon, octagon, square
@@ -40,9 +45,9 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
   points, seed-dependent, depth ≤ wall − 1.1 mm). Polygon sleeves are hollowed (sealed corner pockets,
   1.2 mm skin, 45° taper at the rim end); toggle "Hollow polygon sleeve". Faceted stays solid.
 - 0.6 mm 45° chamfer on both bed-contact edges. No engravings.
-- Tolerances (all adjustable): radial sleeve clearance 0.4, pin tip to groove floor 0.5, pin width
-  3.5 (→ ~0.5 mm side play per side, shown derived), axial gaps 0.6 (rim/flange) and 0.6 (top).
-- Default size: Ø49.6 × 91.2 mm closed; cavity Ø36.4 × 86.2 mm. ~3¾ h at 0.3 mm layers, ~75 g PLA
+- Tolerances (all adjustable): radial sleeve clearance 0.3, pin tip to groove floor 0.5, pin width
+  3.9 (→ ~0.3 mm side play per side, shown derived; 0.4/3.5 printed too loose on the MK3S), axial gaps 0.6 (rim/flange) and 0.6 (top).
+- Default size: Ø49.4 × 91.2 mm closed; cavity Ø36.4 × 86.2 mm. ~3¾ h at 0.3 mm layers, ~75 g PLA
   (the page's estimate is scaled by volume from this reference; polygon shapes cost more).
 
 ## Maze generation

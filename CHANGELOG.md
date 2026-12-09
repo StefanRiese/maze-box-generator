@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.6.0] - 2026-12-09
+
+### Changed
+- Closed box no longer rattles: the click-lock bumps now sit right next to the pins' rest position (about 0.15 mm gap) in every direction that leads away from the goal, instead of halfway to the next cell. Before, the closed sleeve could turn about ±1.6 mm and lift 2.4 mm before reaching a bump.
+- Tighter default fit after a test print was too loose: pins are wider (3.9 mm instead of 3.5 mm, side play 0.3 mm instead of 0.5 mm per side) and the radial sleeve clearance is 0.3 mm instead of 0.4 mm. Links saved with the old values keep them.
+
+### Added
+- Geometry check script for development (`npm install`, then `npm run check`): builds the box for 13 parameter variants and checks that both parts are valid meshes, that they do not overlap when closed, and that the sleeve can travel the whole solution while touching only the click-lock bump.
+
 ## [0.5.2] - 2026-12-09
 
 ### Removed

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [0.6.2] - 2026-12-09
+
+### Changed
+- Sleeve pins print more cleanly: the pin corner that points at the bed when the sleeve is printed upside down (the upper corner in use) is now sharp instead of rounded, so the pin builds up from an edge with 45° flanks and no small flat overhang. The pin is 0.25 mm taller on that side (vertical play upwards about 1.05 mm instead of 1.3 mm); the click-lock bump above the pin moved up by the same amount.
+
 ## [0.6.1] - 2026-12-09
 
 ### Changed

@@ -366,6 +366,7 @@ function detents(D, m) {
   // bumps sit right next to the pin's rest position (centre distance where pin and bump just touch + DET_GAP),
   // so the closed box cannot rattle, but never further out than halfway to the next cell
   const dist = D.PIN_EFF_W / 2 + DET_GAP;
+  const distUp = D.pinW / 2 + DET_GAP;      // the pin's upper corner is sharp (see buildSleeve)
   const parts = [];
   for (const e of m.edges) {
     let other = null;
@@ -381,7 +382,7 @@ function detents(D, m) {
         const prof = new CrossSection([[[R_BOT - 0.4, -b], [R_BOT + h, -t], [R_BOT + h, t], [R_BOT - 0.4, b]]]);
         parts.push(Manifold.extrude(prof, 2 * hw).translate(V(0, 0, Z0 + gr * PITCH_Z - hw)).rotate(V(0, 0, a)));
       } else {
-        const zc = Z0 + gr * PITCH_Z + Math.sign(orow - gr) * Math.min(0.5 * PITCH_Z, dist + DET_GAP_V);
+        const zc = Z0 + gr * PITCH_Z + Math.sign(orow - gr) * Math.min(0.5 * PITCH_Z, (orow > gr ? distUp : dist) + DET_GAP_V);
         const prof = new CrossSection([[[R_BOT - 0.4, zc - b], [R_BOT + h, zc - t], [R_BOT + h, zc + t], [R_BOT - 0.4, zc + b]]]);
         const ha = HALF_ANG + 1.0;
         parts.push(Manifold.revolve(prof, 12, 2 * ha).rotate(V(0, 0, off + gc * COL_ANG - ha)));
@@ -461,7 +462,11 @@ function buildSleeve(D, m) {
   }
   const d = D.pinW / 2;
   const diamond = new CrossSection([[[0, -d], [d, 0], [0, d], [-d, 0]]]);
-  const rounded = diamond.offset(-NUB_ROUND, 'Round', 2.0, 48).offset(NUB_ROUND, 'Round', 2.0, 48);
+  // all corners rounded except the upper one (diamond +x becomes +z): the sleeve prints upside down, so that corner
+  // points at the bed and the pin builds up from a sharp edge with 45deg flanks instead of a flat-bottomed arc
+  const sc = Math.min(2 * NUB_ROUND, d);   // corner triangle, lies inside the diamond and covers the rounding
+  const sharp = new CrossSection([[[d - sc, -sc], [d, 0], [d - sc, sc]]]);
+  const rounded = diamond.offset(-NUB_ROUND, 'Round', 2.0, 48).offset(NUB_ROUND, 'Round', 2.0, 48).add(sharp);
   const tip = rounded.offset(-NUB_TIP, 'Round', 2.0, 48);
   const rTip = R_BOT + D.pinFloor;
   const length = R_SLV_IN + 1.0 - rTip;
@@ -601,8 +606,8 @@ function drawMaze(canvas, D, m, solution) {
     ctx.strokeStyle = '#b3202a'; ctx.lineWidth = 3.5;
     if (D.detent > 0) for (const n of m.adj.get(key(gc, gr))) {
       const dc = mod(n[0] - gc + COLS / 2, COLS) - COLS / 2, dr = n[1] - gr;
-      const dd = D.PIN_EFF_W / 2 + DET_GAP;   // same position as in detents()
-      const xm = X(k, gc) + Math.sign(dc) * Math.min(0.5 * px, dd), zm = Z(gr) + Math.sign(dr) * Math.min(0.5 * PITCH_Z, dd + DET_GAP_V);
+      const dd = D.PIN_EFF_W / 2 + DET_GAP, ddUp = D.pinW / 2 + DET_GAP;   // same positions as in detents()
+      const xm = X(k, gc) + Math.sign(dc) * Math.min(0.5 * px, dd), zm = Z(gr) + Math.sign(dr) * Math.min(0.5 * PITCH_Z, (dr > 0 ? ddUp : dd) + DET_GAP_V);
       ctx.beginPath();
       if (dr === 0) { ctx.moveTo(sx(xm), sy(zm - w / 2)); ctx.lineTo(sx(xm), sy(zm + w / 2)); }
       else { ctx.moveTo(sx(xm - w / 2), sy(zm)); ctx.lineTo(sx(xm + w / 2), sy(zm)); }

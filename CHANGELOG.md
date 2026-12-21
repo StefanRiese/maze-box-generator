@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); 0.x releases may still change.
 
+## [Unreleased]
+
+### Added
+- Page description (`<meta name="description">`) for link previews and overview pages.
+
 ## [0.6.5] - 2026-12-09
 
 ### Changed

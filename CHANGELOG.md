@@ -5,9 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 - Page description (`<meta name="description">`) for link previews and overview pages.
 - Reset button (↺) behind every setting that differs from its default; the browser remembers the last design.
+- Releases have the built site as a zip, ready to upload to a web server.
 
 ### Changed
 - New look, the same as the Skadis Generator: settings and downloads on the left, the 3D view fills the rest. The shared parts come from [3d-generator](https://github.com/StefanRiese/3d-generator).

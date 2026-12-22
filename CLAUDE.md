@@ -23,8 +23,10 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, buil
 - `README.md` – badges, links, short changelog summary.
 
 ## Workflow conventions
-- Releases: rename `[Unreleased]` in `CHANGELOG.md` to `[x.y.z] - date`, commit, push, annotated tag
-  `vx.y.z`, `gh release create` with that changelog section as notes (marked `--prerelease` while 0.x).
+- Releases: rename `[Unreleased]` in `CHANGELOG.md` to `[x.y.z] - date`, set the version in
+  `package.json` (`npm version x.y.z --no-git-tag-version`), commit, push, push an annotated tag `vx.y.z`.
+  `.github/workflows/release.yml` then tests, builds and creates the release with that changelog section as
+  notes and the site as a zip (marked `--prerelease` while 0.x).
   Every user-visible change gets a line under `## [Unreleased]`.
 - Verify geometry with `npm run check` after every geometry change: meshes must be `NoError`/manifold,
   zero overlap in the closed position, and the sleeve moved along the solution (and off the top) may only

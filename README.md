@@ -12,6 +12,7 @@ A two-part, 3D-printable cylindrical maze box (container for a rolled-up voucher
 
 - **Web generator:** [stefanriese.github.io/maze-box-generator](https://stefanriese.github.io/maze-box-generator/) – adjust parameters, preview in 3D, download STLs and maze PNGs. Everything runs in the browser.
 - **Development:** `npm install`, then `npm run dev` for a local server, `npm run build` for the static site in `dist/`. Pushes to `main` are checked and deployed to GitHub Pages by `.github/workflows/deploy.yml`.
+- **Your own web server:** each [release](https://github.com/StefanRiese/maze-box-generator/releases) has the built site as `maze-box-generator-<version>.zip`, with `index.html` at the top: unpack it into any folder of a web server, or upload it as it is on the settings page of [lan-overview](https://github.com/StefanRiese/lan-overview).
 - **Geometry check:** `npm test` builds the box for several parameter sets and checks meshes, fit and that the maze can be solved without collisions.
 - The page, settings form and 3D view come from [3d-generator](https://github.com/StefanRiese/3d-generator), shared with the [Skadis Generator](https://stefanriese.github.io/skadis-generator/).
 
@@ -19,7 +20,9 @@ A two-part, 3D-printable cylindrical maze box (container for a rolled-up voucher
 
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
-**0.6.5 – 2026-12-09** – latest release (45° slope at the pin root so the pins print without a ledge; 0.6.1: cut-away preview goes through a sleeve pin; 0.6.0: closed box no longer rattles, tighter default fit with wider pins, geometry check script); see the changelog for what changed since the first release.
+**0.7.0 – 2026-12-22** – latest release: new look shared with the other generators, the model is rebuilt after every change, reset buttons, new logo, built site as a zip.
+
+**0.6.5 – 2026-12-09** – 45° slope at the pin root so the pins print without a ledge; 0.6.1: cut-away preview goes through a sleeve pin; 0.6.0: closed box no longer rattles, tighter default fit with wider pins, geometry check script.
 
 **0.1.0 – 2026-12-07** – first release: Python and browser generators, 1–3 pins, all tolerances adjustable, seeded mazes with difficulty, 3D preview, STL/PNG export, six outside shapes with hollowed polygon sleeves.
 

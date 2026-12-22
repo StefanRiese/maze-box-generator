@@ -1,4 +1,4 @@
-<p align="center"><img src="icon.png" alt="Maze Box Generator icon" width="96"></p>
+<p align="center"><img src="public/logo.svg" alt="Maze Box Generator logo" width="120" height="120"></p>
 
 # Maze Box Generator
 
@@ -11,11 +11,13 @@
 A two-part, 3D-printable cylindrical maze box (container for a rolled-up voucher): a cup with a maze cut into its wall and a sleeve with pins that ride in the maze. Designed for a Prusa MK3S.
 
 - **Web generator:** [stefanriese.github.io/maze-box-generator](https://stefanriese.github.io/maze-box-generator/) – adjust parameters, preview in 3D, download STLs and maze PNGs. Everything runs in the browser.
-- **Geometry check (development):** `npm install`, then `npm run check` – builds the box for several parameter sets and checks meshes, fit and that the maze can be solved without collisions.
+- **Development:** `npm install`, then `npm run dev` for a local server, `npm run build` for the static site in `dist/`. Pushes to `main` are checked and deployed to GitHub Pages by `.github/workflows/deploy.yml`.
+- **Geometry check:** `npm test` builds the box for several parameter sets and checks meshes, fit and that the maze can be solved without collisions.
+- The page, settings form and 3D view come from [3d-generator](https://github.com/StefanRiese/3d-generator), shared with the [Skadis Generator](https://stefanriese.github.io/skadis-generator/).
 
 ## Changelog
 
-Full history: [CHANGELOG.md](CHANGELOG.md) (also shown on the web page).
+Full history: [CHANGELOG.md](CHANGELOG.md).
 
 **0.6.5 – 2026-12-09** – latest release (45° slope at the pin root so the pins print without a ledge; 0.6.1: cut-away preview goes through a sleeve pin; 0.6.0: closed box no longer rattles, tighter default fit with wider pins, geometry check script); see the changelog for what changed since the first release.
 

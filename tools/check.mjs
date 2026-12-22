@@ -1,25 +1,16 @@
 // Geometry check for the maze box generator.
-// Loads the CORE block of index.html in Node and, for a set of parameter variants, verifies:
+// Loads src/core.js in Node and, for a set of parameter variants, verifies:
 //   - inner part and sleeve are valid manifolds (status NoError, not empty)
 //   - no overlap between inner part and sleeve in the closed position
 //   - the sleeve can travel the whole solution (goal -> entry -> off the top) and only touches
 //     the click-lock bump on the last move into the goal (no contact at all with detent = 0)
 //   - with default parameters the printable sleeve STL has the reference size
-// Usage: npm install && npm run check   (or: node tools/check.mjs [--quick])
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+// Usage: npm install && npm run check   (or: node tools/check.mjs [--quick] [--part=1/4])
 import Module from 'manifold-3d';
-
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const m0 = src.match(/CORE BEGIN[^\n]*\n([\s\S]*?)\n\/\/ =+ CORE END/);
-if (!m0) { console.error('CORE BEGIN/END block not found in index.html'); process.exit(2); }
+import * as core from '../src/core.js';
 
 const wasm = await Module(); wasm.setup();
-const core = new Function('wasm', m0[1] + `
-  setWasm(wasm);
-  return { DEFAULTS, derive, bestMaze, buildInner, buildSleeve, solve, sleeveForPrint, meshToSTL, FLANGE_H };`)(wasm);
+core.setWasm(wasm);
 
 const STL_REF = 205884;              // default sleeve STL size in bytes
 const EPS = 1e-4;                    // mm^3 counted as contact
@@ -41,7 +32,9 @@ const VARIANTS = [
   ['faceted', { shape: 5 }],
 ];
 const quick = process.argv.includes('--quick');
-const list = quick ? VARIANTS.slice(0, 2) : VARIANTS;
+// --part=2/4: every fourth variant from the second on, to run several processes side by side
+const [part, parts] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? '1/1').split('/').map(Number);
+const list = (quick ? VARIANTS.slice(0, 2) : VARIANTS).filter((_, i) => i % parts === part - 1);
 
 let failed = 0;
 const fail = (name, msg) => { failed++; console.log(`  FAIL ${name}: ${msg}`); };

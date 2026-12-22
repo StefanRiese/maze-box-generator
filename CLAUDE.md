@@ -2,17 +2,23 @@
 
 A two-part, 3D-printable cylindrical maze box (container for a rolled-up Christmas voucher),
 designed for a Prusa MK3S. Repo: https://github.com/StefanRiese/maze-box-generator (public),
-live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, branch `main`, root).
+live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, built with Vite and deployed by `.github/workflows/deploy.yml` on pushes to `main`).
 
 ## Files
-- `index.html` – **the web generator** (current main product, single static file, no build step).
-  Contains a `CORE BEGIN … CORE END` block of pure logic (parameters, maze, geometry, STL writer)
-  followed by the UI. Node tests extract that block, so keep it free of DOM/three.js code.
+- `src/core.js` – pure logic (parameters, maze, geometry, STL); used by the worker and by Node, so keep
+  it free of DOM/three.js code.
+- `src/params.js` – settings shown on the page (ranges, labels, groups); defaults are in `core.js`.
+- `src/worker.js` – web worker that runs the maze search and Manifold (WASM).
+- `src/plan.js` – 2D drawing of the unrolled maze and its solution.
+- `src/main.js` – the page: 3D parts, view switch, summary, downloads.
+- Page layout, settings form, viewer, stylesheet and build loop come from the npm git dependency
+  `3d-generator` (https://github.com/StefanRiese/3d-generator, pinned to a tag), shared with skadis-generator.
+  Changes to the common look go there, not here.
 - The original Python generator (`mazebox.py`, `sim.py`, `draw.py`) was removed in 0.5.2; it is
   still in the git history (up to tag v0.5.1).
 - `tools/check.mjs` – Node geometry check (`npm install`, then `npm run check`, ~1.5 min; `npm run check:quick`
-  for the defaults only). Loads the CORE block from `index.html` and tests 13 parameter variants.
-- `icon.svg` / `icon.png` – app icon (README, page header, favicon).
+  for the defaults only). Tests 13 parameter variants of `src/core.js`; `--part=1/4` … `--part=4/4` run a quarter each, side by side.
+- `public/logo.svg` – logo (README, page header, favicon).
 - `CHANGELOG.md` – Keep a Changelog format, semver. Latest release: see the file (0.x, pre-releases).
 - `README.md` – badges, links, short changelog summary.
 
@@ -24,8 +30,8 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
   zero overlap in the closed position, and the sleeve moved along the solution (and off the top) may only
   touch the detent bump on the last move into the goal. With default parameters the sleeve STL is
   205 884 bytes (the check fails if that changes; update `STL_REF` when the change is intended).
-- UI changes are checked with headless Chromium (Playwright, `--use-gl=swiftshader`) against a local
-  `python3 -m http.server`.
+- UI changes are checked with headless Chromium (Playwright, `--use-gl=swiftshader`) against
+  `npm run preview`.
 
 ## Design (web generator, defaults)
 - Inner part: cup with base flange (6 mm), maze cut into the outer wall (1.8 mm wall left under the
@@ -59,10 +65,10 @@ live page: https://stefanriese.github.io/maze-box-generator/ (GitHub Pages, bran
   (20/30/35/40/45) plus a decoy preference: Easy picks few branches, Medium any, Hard and up pick the
   candidate with the most wrong turns on the solution + dead ends (minimum length). For each seed the
   generator builds 400–600 candidates (branchiness 0–0.7 × sub-seeds) and picks deterministically.
-  The seed field + "new random maze" button choose the maze; all parameters are stored in the URL hash.
+  The seed field and its "New maze" button choose the maze.
 
 ## Page features
-- three.js (v0.187, importmap) preview with open-sleeve slider and cut-away, dark mode (system default +
-  toggle, remembered), unrolled maze + solution canvases side by side (PNG export), binary STL
-  downloads (sleeve flipped), summary with dimensions, difficulty stats and rough print time/filament,
-  changelog card (loads `CHANGELOG.md`), icon. `manifold-3d` WASM (v3.5.5) from jsDelivr.
+- three.js preview with open-sleeve slider, show sleeve and cut-away; views "Maze" and "Solution" (unrolled
+  drawings, PNG export); binary STL downloads (sleeve flipped); summary with dimensions, difficulty stats and
+  rough print time/filament; light/dark follows the system. All parameters that differ from the defaults are
+  in the URL hash; the last design is kept in localStorage.

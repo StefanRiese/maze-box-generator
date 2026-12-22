@@ -7,6 +7,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Page description (`<meta name="description">`) for link previews and overview pages.
+- Reset button (↺) behind every setting that differs from its default; the browser remembers the last design.
+
+### Changed
+- New look, the same as the Skadis Generator: settings and downloads on the left, the 3D view fills the rest. The shared parts come from [3d-generator](https://github.com/StefanRiese/3d-generator).
+- The model is rebuilt after every change, in the background; the "Generate 3D model" button is gone.
+- The unrolled maze and its solution are views next to the 3D view ("3D / Maze / Solution"), so the solution only shows when asked for.
+- Less common settings are folded into "More settings". Settings are kept within the range of their sliders.
+- Links only hold what differs from the defaults; older links still work.
+- Light or dark follows the system setting; the separate button is gone.
+- The changelog is a link in the corner of the page instead of a card on it.
+- Download names hold size and seed, e.g. `mazebox_36.4x86.2_seed1_sleeve.stl`.
+- New logo in the style of the other generators.
+- Built with Vite and deployed by GitHub Actions; `manifold-3d` and three.js are bundled instead of loaded from a CDN.
 
 ## [0.6.5] - 2026-12-09
 

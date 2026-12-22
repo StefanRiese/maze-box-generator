@@ -1,0 +1,12 @@
+@import "3d-generator/style.css";
+
+/* drawing of the unrolled maze, in place of the 3D view */
+#plan {
+  position: absolute; inset: 0; padding: 64px 24px 72px; overflow: auto;
+  display: flex; background: var(--bg);
+}
+#plan[hidden] { display: none; }
+#plan canvas { margin: auto; max-width: 100%; max-height: 100%; border: 1px solid var(--line); border-radius: 6px; }
+#toggles label[hidden] { display: none; }
+#views { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+#views button { min-width: 78px; }

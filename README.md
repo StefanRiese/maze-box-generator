@@ -24,3 +24,7 @@ Full history: [CHANGELOG.md](CHANGELOG.md).
 **0.1.0 – 2026-12-07** – first release: Python and browser generators, 1–3 pins, all tolerances adjustable, seeded mazes with difficulty, 3D preview, STL/PNG export, six outside shapes with hollowed polygon sleeves.
 
 Design notes live in `CLAUDE.md`.
+
+## License
+
+[MIT](LICENSE)

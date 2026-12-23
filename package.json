@@ -1,6 +1,6 @@
 {
   "name": "maze-box-generator",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Web generator for a two-part, 3D-printable maze box",
@@ -13,7 +13,7 @@
     "check:quick": "node tools/check.mjs --quick"
   },
   "dependencies": {
-    "3d-generator": "github:StefanRiese/3d-generator#v0.1.0",
+    "3d-generator": "github:StefanRiese/3d-generator#v0.3.0",
     "manifold-3d": "3.5.5",
     "three": "^0.187.0"
   },

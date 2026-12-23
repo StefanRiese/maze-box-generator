@@ -20,7 +20,9 @@ A two-part, 3D-printable cylindrical maze box (container for a rolled-up voucher
 
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
-**0.7.0 – 2026-12-22** – latest release: new look shared with the other generators, the model is rebuilt after every change, reset buttons, new logo, built site as a zip.
+**0.8.0 – 2026-12-23** – latest release: simpler settings, the less common ones folded into groups.
+
+**0.7.0 – 2026-12-22** – new look shared with the other generators, the model is rebuilt after every change, reset buttons, new logo, built site as a zip.
 
 **0.6.5 – 2026-12-09** – 45° slope at the pin root so the pins print without a ledge; 0.6.1: cut-away preview goes through a sleeve pin; 0.6.0: closed box no longer rattles, tighter default fit with wider pins, geometry check script.
 

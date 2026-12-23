@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+### Changed
+- Simpler settings: only the settings nearly every box needs are always visible. The others are folded into a line per group, which says “changed” while one of its settings differs from the default.
+- The number of pins is under "Maze details".
+
 ## [0.7.0] - 2026-12-22
 
 ### Added
